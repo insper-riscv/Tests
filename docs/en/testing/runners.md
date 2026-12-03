@@ -12,7 +12,7 @@ The repository workflows use GitHub-hosted runners and the lab's own runners, de
 | `sim.yml` | `test-sim` (aggregator) | `ubuntu-26.04` | none |
 | `tree.yml` | `tree` | `ubuntu-26.04` | none |
 | `sim-fpga.yml` | all | as defined in the file itself | as defined in the file itself |
-| `real.yml` | board tests | `self-hosted` with the `quartus` and `DE0-CV` labels | as defined in the file itself |
+| `real.yml` | board tests | `self-hosted` with the `quartus` label and, per job, `DE0-CV` or `DE2-115` | as defined in the file itself |
 
 The GHDL and cocotb simulations on the `sim` runner need neither Quartus nor a board.
 
@@ -26,11 +26,11 @@ The `RUNNERS_SIM` repository variable selects the runner of the `sim.yml` simula
 | `RUNNERS_SIM` equal to `hosted` | `ubuntu-26.04` |
 | Pull request from a fork, any `RUNNERS_SIM` value | `ubuntu-26.04` |
 
-## 3. Board runner
+## 3. Board runners
 
-`real.yml` asks for the `quartus` and `DE0-CV` labels, so the job goes to any free DE0-CV runner. A paused runner takes no job, and without a free runner the job waits in the queue.
+`real.yml` has one job per kind of board, with the `quartus` label and `DE0-CV` or `DE2-115`, so each job goes to any free runner of that kind. The DE2-115 job writes the NOR FLASH of the board. A paused runner takes no job, and without a free runner the job waits in the queue.
 
-From the start of the programming to the last program, the job holds the board lock file (`/tmp/de0cv-<host>.lock`), the same one every other user of the board takes. The lock does not move the job to another board: whoever is about to use a board by hand pauses its runner first.
+From the start of the programming to the last program, the job holds the board lock file (`/tmp/de0cv-<host>.lock` or `/tmp/de2115-<host>.lock`), the same one every other user of the board takes. The lock does not move the job to another board: whoever is about to use a board by hand pauses its runner first.
 
 ---
 

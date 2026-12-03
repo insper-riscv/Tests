@@ -12,7 +12,7 @@ Os workflows do repositório usam runners hospedados pelo GitHub e runners próp
 | `sim.yml` | `test-sim` (agregador) | `ubuntu-26.04` | nenhum |
 | `tree.yml` | `tree` | `ubuntu-26.04` | nenhum |
 | `sim-fpga.yml` | todos | como definido no próprio arquivo | como definido no próprio arquivo |
-| `real.yml` | testes na placa | `self-hosted` com os rótulos `quartus` e `DE0-CV` | como definido no próprio arquivo |
+| `real.yml` | testes na placa | `self-hosted` com o rótulo `quartus` e, em cada job, `DE0-CV` ou `DE2-115` | como definido no próprio arquivo |
 
 As simulações com GHDL e cocotb do runner `sim` não precisam de Quartus nem de placa.
 
@@ -26,11 +26,11 @@ A variável de repositório `RUNNERS_SIM` escolhe o runner dos jobs de simulaç�
 | `RUNNERS_SIM` igual a `hosted` | `ubuntu-26.04` |
 | Pull request vindo de fork, qualquer valor de `RUNNERS_SIM` | `ubuntu-26.04` |
 
-## 3. Runner da placa
+## 3. Runners das placas
 
-O `real.yml` pede os rótulos `quartus` e `DE0-CV`, então o job vai para qualquer runner de DE0-CV livre. Um runner pausado não recebe job, e sem runner livre o job espera na fila.
+O `real.yml` tem um job por tipo de placa, com os rótulos `quartus` e `DE0-CV` ou `DE2-115`, então cada job vai para qualquer runner livre daquele tipo. O job da DE2-115 grava a FLASH NOR da placa. Um runner pausado não recebe job, e sem runner livre o job espera na fila.
 
-Do começo da gravação ao último programa, o job segura o arquivo de trava da placa (`/tmp/de0cv-<host>.lock`), o mesmo que os demais usuários dela tomam. A trava não redireciona o job para outra placa: quem vai usar uma placa à mão pausa o runner dela antes.
+Do começo da gravação ao último programa, o job segura o arquivo de trava da placa (`/tmp/de0cv-<host>.lock` ou `/tmp/de2115-<host>.lock`), o mesmo que os demais usuários dela tomam. A trava não redireciona o job para outra placa: quem vai usar uma placa à mão pausa o runner dela antes.
 
 ---
 

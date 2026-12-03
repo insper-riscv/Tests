@@ -20,7 +20,7 @@ Without `--stages`, the runner runs the DE0-CV stages, because a session locks o
 | `boot`, `boot-seq` | `de0-cv` | `config.boot-de0-cv.yaml`, `config.boot-seq-de0-cv.yaml` | The boot programs of `c-boot/` and the ten-test sequence of `c-boot-seq/`, run one at a time ([boot-per-profile.md](boot-per-profile.md)) |
 | `boot-de2-115`, `boot-seq-de2-115` | `de2-115` | `config.boot-de2-115.yaml`, `config.boot-seq-de2-115.yaml` | The same as on the DE0-CV, on the DE2-115 |
 
-`uart-echo`, `uart-tx`, `uart-errors` and `uart-stdio` use the UART pins, which the boards do not have wired. `hex-id` pauses for a person to read the display, so the runner gives it a 90 s timeout.
+`uart-echo`, `uart-tx`, `uart-errors` and `uart-stdio` use the UART pins, which the boards do not have wired. The `regression` stage also leaves out `trap-misaligned-ldst`: the core of the DE0-CV has Zicclsm, and a misaligned access outside the RAM gives a cause other than the one of the golden. `hex-id` pauses for a person to read the display, so the runner gives it a 90 s timeout.
 
 ## 2. Subcommands
 
