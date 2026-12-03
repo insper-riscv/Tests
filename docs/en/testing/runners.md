@@ -28,7 +28,9 @@ The `RUNNERS_SIM` repository variable selects the runner of the `sim.yml` simula
 
 ## 3. Board runner
 
-The DE0-CV is attached only to the `D-20003267-LINUX` workstation; its runner carries the `DE0-CV`, `quartus` and machine-name labels, so `real.yml` selects the board by the `DE0-CV` label.
+`real.yml` asks for the `quartus` and `DE0-CV` labels, so the job goes to any free DE0-CV runner. A paused runner takes no job, and without a free runner the job waits in the queue.
+
+From the start of the programming to the last program, the job holds the board lock file (`/tmp/de0cv-<host>.lock`), the same one every other user of the board takes. The lock does not move the job to another board: whoever is about to use a board by hand pauses its runner first.
 
 ---
 

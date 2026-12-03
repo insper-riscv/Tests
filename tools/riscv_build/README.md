@@ -215,10 +215,13 @@ Each suite has its own workflow file:
   workflow also runs the host-side unit tests for the physical UART harness.
 - [`.github/workflows/real.yml`](../../.github/workflows/real.yml):
   only on `main`, or on demand via **Actions → real tests (FPGA) → Run
-  workflow**. Needs a self-hosted runner with Quartus and a board
-  attached. It compiles one `uart-echo` baseline, runs all three physical UART
-  tests through the dedicated harness, then runs the remaining tohost-only
-  suite without another Quartus compile.
+  workflow**. Needs a self-hosted runner with Quartus and a DE0-CV
+  attached. It compiles the programs of the board stages (`regression`, `sdram`,
+  `irq`, `boot` and `boot-seq`) and the `de0-cv` bitstream, then the board runner
+  (`tools/board/board_run.py`) holds the board lock while it programs the board
+  and runs the stages. The physical UART tests run after it when the runner has a
+  serial adapter; without one the run shows a warning that the UART was not
+  tested.
 - [`.github/workflows/sim-fpga.yml`](../../.github/workflows/sim-fpga.yml):
   runs the complete manifest, including all three UART programs, against the real
   hardware top and Quartus memory models on the self-hosted runner.
@@ -231,9 +234,10 @@ ACT4 certification lives in [`insper-riscv/Certification`](https://github.com/in
 
 ## Real-hardware runner
 
-`real.yml` and `sim-fpga.yml` run on a self-hosted runner labelled `quartus` (and `fpga` for the one
-with the board). The runner provides Quartus (mounted read-only from `/opt/altera_lite`), the board on
-JTAG and Docker; everything else runs in the `ci-elf` image. The generic setup (service account,
+`real.yml` runs on a self-hosted runner labelled `quartus` and `DE0-CV`, and `sim-fpga.yml` on one
+labelled `quartus`. The runner provides Quartus in `/opt/altera_lite`, the board on JTAG, `uv` and
+Docker. The RISC-V GCC is the one of the `ci-elf` image, and `real.yml` takes `riscv-tools` from the
+`main` of [Tools](https://github.com/insper-riscv/Tools). The generic setup (service account,
 registration, systemd unit, the manual-dispatch secret and the USB-autosuspend gotcha of the JTAG
 cable) is in [RUNNER_SETUP.md](https://github.com/insper-riscv/Infra/blob/main/docs/pt-br/RUNNER_SETUP.md)
 of Infra. What is specific to the tests:

@@ -364,6 +364,23 @@ def present_boards(host: str) -> list[dict[str, str]]:
     return json.loads(out)
 
 
+def child_command(cable: str) -> list[str]:
+    """Monta o ``riscv-tools`` que fala com a placa travada.
+
+    Parameters
+    ----------
+    cable : str
+        O cabo da placa travada.
+
+    Returns
+    -------
+    list of str
+        O comando com a placa e o cabo. Sem ``--board``, o ``riscv-tools`` procura o chip de
+        ``quartus.jtag_device``, que um config herdado da DE0-CV declara também na DE2-115.
+    """
+    return [*tools_command(), "--board", PLATFORM_BOARD, "--cable", cable]
+
+
 @contextmanager
 def board_session(host: str, wait_s: int = LOCK_WAIT_S, free: bool = False) -> Generator[dict[str, str]]:
     """Escolhe a placa e segura a trava dela durante toda a sessão.
@@ -546,8 +563,8 @@ def run_sequence(stage: str, host: str, part: str, out: Path, cable: str) -> dic
         if name not in known:
             raise RuntimeError(f"{name} não está no manifesto da etapa {stage}")
         done = subprocess.run(
-            tools_command()
-            + ["--cable", cable, "--config", f"{BUILD}/{config}", "run", "--skip-reconfigure", "--skip-recompile"]
+            child_command(cable)
+            + ["--config", f"{BUILD}/{config}", "run", "--skip-reconfigure", "--skip-recompile"]
             + ["--only", name],
             cwd=TESTS_ROOT,
             capture_output=True,
@@ -610,9 +627,7 @@ def run_stage(stage: str, host: str, part: str, out: Path, cable: str) -> dict[s
     if not wanted:
         return {}
     set_timeouts(stage, wanted)
-    command = tools_command() + [
-        "--cable",
-        cable,
+    command = child_command(cable) + [
         "--config",
         f"{BUILD}/{config}",
         "run",
@@ -721,10 +736,8 @@ def cmd_act(args: argparse.Namespace) -> None:
             program(Path(args.sof), board["cable"])
         with open(log, "w", encoding="utf-8") as handle:
             subprocess.run(
-                tools_command()
+                child_command(board["cable"])
                 + [
-                    "--cable",
-                    board["cable"],
                     "--config",
                     args.config,
                     "--root",
