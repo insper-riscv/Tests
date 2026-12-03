@@ -37,6 +37,12 @@ jobs:
             image_mif: build-flash/real/arithmetic-add.mif
             sof: Insper-RISC-V/build/de0-cv-de0-cv/output_files/de0_cv_de0_cv.sof
             stages: regression sdram irq boot boot-seq
+          - board: de2-115
+            label: DE2-115
+            config: config.boot-de2-115.yaml
+            image_mif: build-boot-de2-115/real/boot-state.mif
+            sof: Insper-RISC-V/build/de2-115-de2-115/output_files/de2_115_de2_115.sof
+            stages: de2-115 boot-de2-115 boot-seq-de2-115
     runs-on: [self-hosted, quartus, "${{ matrix.label }}"]
     timeout-minutes: 180
     env:
