@@ -23,7 +23,7 @@ quartus:
   boot_memory_mif_target: boot_memory_init.mif
   jtag_device: '@1: 10CL025(Y|Z)/EP3C25/EP4CE22 (0x020F30DD)'
   ram_mem_instance: 0
-  rom_write_method: jtag_loader
+  rom_write_method: sdram_debug
   rom_mem_instances: []
   program_wait_seconds: 15
   poll_interval_seconds: 2.5
@@ -34,6 +34,7 @@ quartus:
     boards_dir: Insper-RISC-V/boards
     chips_dir: Insper-RISC-V/Memory/chips
   ram_backend: sdram_debug
+  sdram_debug_protocol: memory-v0.6
   sdram_debug_instance: 3
 sim:
   toplevel: rv32im_sdram_flash_sim_test
@@ -96,6 +97,7 @@ sim:
   - Insper-RISC-V/Core/src/I-E/store_manager.vhd
   - Insper-RISC-V/Core/src/M/m_decode.vhd
   - Insper-RISC-V/Core/src/M/booth_multiplier_rv32.vhd
+  - Insper-RISC-V/Core/src/M/dsp_multiplier_rv32.vhd
   - Insper-RISC-V/Core/src/M/non_restoring_divider_rv32.vhd
   - Insper-RISC-V/Core/src/M/muldiv_fusion.vhd
   - Insper-RISC-V/Core/src/M/multdiv.vhd
@@ -135,6 +137,7 @@ sim:
   - Insper-RISC-V/Memory/src/cache/SoC/flash_arbiter.vhd
   - Insper-RISC-V/Memory/src/cache/SoC/mem_region_router.vhd
   - Insper-RISC-V/Peripherals/src/UART/jtag/jtag_uart.vhd
+  - Insper-RISC-V/Peripherals/src/GPIO/soc/gpio_pads.vhd
   - Insper-RISC-V/Peripherals/src/GPIO/soc/gpio_pkg.vhd
   - Insper-RISC-V/Peripherals/src/GPIO/soc/gpio_operation_decoder.vhd
   - Insper-RISC-V/Peripherals/src/GPIO/soc/gpio_cell.vhd
@@ -161,6 +164,7 @@ sim:
     SIM_SAMPLE_CLOCK: pll_clk_idexmem
     UART_START_ON_ACCESS: '1'
     UART_INDEX: '1'
+    RAM_CHIP_OFFSET: '0x2000000'
   ghdl_std: 08
   parameters:
     BOOT_MEMORY_FILE: '{boot_memory_hex_path}'
@@ -174,6 +178,7 @@ sim:
     HAS_DCACHE: true
     ICACHE_SIZE_BITS: '8192'
     DCACHE_SIZE_BITS: '8192'
+    SDRAM_FILE: '{hex_path}'
   config_pkg: "-- ============================================================================\n-- Pacote de configura\xE7\xE3o da plataforma (constantes de elabora\xE7\xE3o)\n--\n-- Gerado por `riscv-tools` a partir de platform.yaml.\n-- N\xE3o edite \xE0 m\xE3o: mude o YAML da plataforma e gere de novo.\n--\n-- A unidade tem o nome do pacote padr\xE3o do Common-Components e as mesmas\n-- constantes e tipos, ent\xE3o esta vers\xE3o ocupa o lugar dele na lista de fontes.\n-- ============================================================================\n\nlibrary ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\nuse work.utils_pkg.all;\n\npackage config_pkg is\n\n    -- Configura\xE7\xE3o base do processador\n\n    -- Base de 64 bits (RV64) quando verdadeiro, de 32 bits (RV32) quando falso.\n    constant IS_64     : boolean := false;\n    -- Base E (16 registradores) quando verdadeiro, base I (32) quando falso.\n    constant IS_E : boolean := false;\n    -- Largura do endere\xE7\
     o f\xEDsico em bits, de 16 a XLEN (o n\xFAcleo n\xE3o tem MMU, ent\xE3o o endere\xE7o efetivo nunca passa de XLEN bits).\n    constant ADDR_BITS : natural := 32;\n\n    -- Constantes auxiliares derivadas da configura\xE7\xE3o base\n\n    -- Largura em bits da palavra de dados, do PC l\xF3gico e dos registradores.\n    constant XLEN     : natural := pick(IS_64, 64, 32);\n    -- Largura em bits do \xEDndice de registrador: 4 na base E e 5 na base I.\n    constant REG_BITS : natural := pick(IS_E, 4, 5);\n    -- N\xFAmero de registradores de uso geral, 2 elevado a REG_BITS.\n    constant NUM_REGS : natural := 2 ** REG_BITS;\n\n    -- Defini\xE7\xF5es de tipos derivados da configura\xE7\xE3o base\n\n    -- Palavra de dados de XLEN bits.\n    subtype word_t is std_logic_vector((XLEN - 1) downto 0);\n\n    -- \xCDndice de registrador de uso geral de REG_BITS bits.\n    subtype reg_t is std_logic_vector((REG_BITS - 1) downto 0);\n\n    -- Endere\xE7o f\xEDsico de ADDR_BITS bits.\n    subtype\
     \ addr_t is std_logic_vector((ADDR_BITS - 1) downto 0);\n\n    -- Endere\xE7o de mapa em bytes, com um bit a mais para representar o fim exclusivo 2**ADDR_BITS.\n    subtype map_addr_t is unsigned(ADDR_BITS downto 0);\n\n    -- Ajuste do sistema de mem\xF3ria\n\n    -- Existe cache de instru\xE7\xF5es; exige FLASH_ON_BUS.\n    constant HAS_ICACHE   : boolean := true;\n    -- A FLASH \xE9 alcan\xE7ada pelo barramento (verdadeiro) ou pela porta direta do n\xFAcleo (falso).\n    constant FLASH_ON_BUS : boolean := true;\n    -- A RAM \xE9 alcan\xE7ada pelo barramento (verdadeiro) ou pela porta direta do n\xFAcleo (falso).\n    constant RAM_ON_BUS   : boolean := true;\n    -- Existe cache de dados; exige RAM_ON_BUS.\n    constant HAS_DCACHE   : boolean := true;\n\n    -- Extens\xF5es de mem\xF3ria\n\n    -- Acesso desalinhado \xE0 mem\xF3ria principal atendido em hardware (Zicclsm).\n    constant HAS_ZICCLSM  : boolean := false;\n    -- Extens\xE3o Zifencei (fence.i) presente.\n    constant\
