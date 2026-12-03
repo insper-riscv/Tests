@@ -151,6 +151,18 @@ class BootSequenceTests(unittest.TestCase):
         self.assertEqual(set(found.values()), {"PASS"})
         self.assertEqual(found["06-boot-seq-hang"], "PASS")
 
+    def test_the_child_tools_are_told_the_locked_board_and_cable(self) -> None:
+        with mock.patch.object(board_run, "PLATFORM_BOARD", "de2-115"):
+            command = board_run.child_command("USB-Blaster [1-5]")
+        self.assertEqual(command[-4:], ["--board", "de2-115", "--cable", "USB-Blaster [1-5]"])
+
+    def test_a_silent_program_is_a_timeout_even_when_the_summary_says_fail(self) -> None:
+        output = (
+            "boot-seq-hang: TIMEOUT/UNKNOWN (tohost=None); program may not have finished\n"
+            "=== Summary ===\n  FAIL  boot-seq-hang  [C, unit, 83.2s]\n"
+        )
+        self.assertEqual(board_run.parse_verdicts(output), {"boot-seq-hang": "TIMEOUT"})
+
     def test_a_program_that_never_reports_is_a_timeout(self) -> None:
         def fake_run(command: list[str], **_: object) -> subprocess.CompletedProcess[str]:
             return subprocess.CompletedProcess(command, 0, "", "")

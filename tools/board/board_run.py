@@ -228,6 +228,8 @@ PLATFORM_BOARD = "de0-cv"
 # As etapas que rodam sem `--stages`: as da DE0-CV, porque uma sessão trava uma placa só.
 DEFAULT_STAGES = [name for name, stage in STAGES.items() if stage.get("board", "de0-cv") == "de0-cv"]
 _VERDICT = re.compile(r"^\s*(PASS|FAIL|TIMEOUT)\s+(\S+)")
+# O resumo do riscv-tools escreve FAIL também para o programa que não respondeu; a linha dele antes é que diz.
+_NO_ANSWER = re.compile(r"^(\S+): TIMEOUT/UNKNOWN")
 LOCK_WAIT_S = 14400
 
 
@@ -362,6 +364,23 @@ def present_boards(host: str) -> list[dict[str, str]]:
         cwd=TESTS_ROOT,
     ).stdout
     return json.loads(out)
+
+
+def child_command(cable: str) -> list[str]:
+    """Monta o ``riscv-tools`` que fala com a placa travada.
+
+    Parameters
+    ----------
+    cable : str
+        O cabo da placa travada.
+
+    Returns
+    -------
+    list of str
+        O comando com a placa e o cabo. Sem ``--board``, o ``riscv-tools`` procura o chip de
+        ``quartus.jtag_device``, que um config herdado da DE0-CV declara também na DE2-115.
+    """
+    return [*tools_command(), "--board", PLATFORM_BOARD, "--cable", cable]
 
 
 @contextmanager
@@ -546,8 +565,8 @@ def run_sequence(stage: str, host: str, part: str, out: Path, cable: str) -> dic
         if name not in known:
             raise RuntimeError(f"{name} não está no manifesto da etapa {stage}")
         done = subprocess.run(
-            tools_command()
-            + ["--cable", cable, "--config", f"{BUILD}/{config}", "run", "--skip-reconfigure", "--skip-recompile"]
+            child_command(cable)
+            + ["--config", f"{BUILD}/{config}", "run", "--skip-reconfigure", "--skip-recompile"]
             + ["--only", name],
             cwd=TESTS_ROOT,
             capture_output=True,
@@ -610,9 +629,7 @@ def run_stage(stage: str, host: str, part: str, out: Path, cable: str) -> dict[s
     if not wanted:
         return {}
     set_timeouts(stage, wanted)
-    command = tools_command() + [
-        "--cable",
-        cable,
+    command = child_command(cable) + [
         "--config",
         f"{BUILD}/{config}",
         "run",
@@ -657,7 +674,7 @@ def set_timeouts(stage: str, wanted: list[str]) -> None:
 
 
 def parse_verdicts(text: str) -> dict[str, str]:
-    """Lê as linhas ``PASS nome`` do resumo do ``riscv-tools``.
+    """Lê o veredito de cada programa na saída do ``riscv-tools``.
 
     Parameters
     ----------
@@ -667,13 +684,17 @@ def parse_verdicts(text: str) -> dict[str, str]:
     Returns
     -------
     dict of {str: str}
-        O veredito de cada nome que aparece no resumo.
+        O veredito de cada nome que aparece no resumo; TIMEOUT para o que não respondeu.
     """
     found: dict[str, str] = {}
     for line in text.splitlines():
         match = _VERDICT.match(line)
         if match:
             found[match.group(2)] = match.group(1)
+    for line in text.splitlines():
+        silent = _NO_ANSWER.match(line)
+        if silent:
+            found[silent.group(1)] = "TIMEOUT"
     return found
 
 
@@ -721,10 +742,8 @@ def cmd_act(args: argparse.Namespace) -> None:
             program(Path(args.sof), board["cable"])
         with open(log, "w", encoding="utf-8") as handle:
             subprocess.run(
-                tools_command()
+                child_command(board["cable"])
                 + [
-                    "--cable",
-                    board["cable"],
                     "--config",
                     args.config,
                     "--root",

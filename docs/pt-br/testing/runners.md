@@ -28,7 +28,9 @@ A variável de repositório `RUNNERS_SIM` escolhe o runner dos jobs de simulaç�
 
 ## 3. Runner da placa
 
-A DE0-CV está ligada só à workstation `D-20003267-LINUX`; o runner dela leva os rótulos `DE0-CV`, `quartus` e o nome da máquina, de modo que `real.yml` seleciona a placa pelo rótulo `DE0-CV`.
+O `real.yml` pede os rótulos `quartus` e `DE0-CV`, então o job vai para qualquer runner de DE0-CV livre. Um runner pausado não recebe job, e sem runner livre o job espera na fila.
+
+Do começo da gravação ao último programa, o job segura o arquivo de trava da placa (`/tmp/de0cv-<host>.lock`), o mesmo que os demais usuários dela tomam. A trava não redireciona o job para outra placa: quem vai usar uma placa à mão pausa o runner dela antes.
 
 ---
 

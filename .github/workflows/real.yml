@@ -10,21 +10,37 @@ on:
         required: true
 
 concurrency:
-  # Serialize every ref against the same physical board. Canceling an active
-  # run could interrupt quartus_pgm/JTAG and leave the board or the In-System
-  # Memory Editor session in a bad state, so unlike sim.yml this must not use
-  # cancel-in-progress.
+  # One run at a time on the boards. Canceling an active run could interrupt
+  # quartus_pgm/JTAG and leave a board or the In-System Memory Editor session in
+  # a bad state, so unlike sim.yml this must not use cancel-in-progress.
   group: physical-fpga
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   test-real:
-    # Only runs on main (or on demand) — needs Quartus and the
-    # board attached over JTAG, so it stays off feature
-    # branches/PRs by default.
-    runs-on: [self-hosted, quartus, DE0-CV]
+    # Only runs on main (or on demand): needs Quartus and a board on JTAG. One
+    # job per kind of board in the matrix; each waits in the queue until a runner
+    # with its label is free (a paused runner takes no job).
+    name: real - ${{ matrix.board }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - board: de0-cv
+            label: DE0-CV
+            # the config whose bitstream the board gets, and one of its images,
+            # which gives the compile the contents of BOOT_MEMORY
+            config: config.sdram-flash-regression.yaml
+            image_mif: build-flash/real/arithmetic-add.mif
+            sof: Insper-RISC-V/build/de0-cv-de0-cv/output_files/de0_cv_de0_cv.sof
+            stages: regression sdram irq boot boot-seq
+    runs-on: [self-hosted, quartus, "${{ matrix.label }}"]
+    timeout-minutes: 180
     env:
-      # the image with GHDL, the RISC-V GCC, Spike and uv that the toolchain steps use
+      # the image with the RISC-V GCC, riscv-tools, uv and Python that the build steps use
       IMAGE: ghcr.io/insper-riscv/ci-elf:latest
       # Prefer a stable /dev/serial/by-id path here if this runner exposes one.
       UART_PORT: /dev/ttyACM0               # <<< ADJUST for the Pico/Debug Probe
@@ -33,14 +49,18 @@ jobs:
       - name: Authorize manual run
         # Only applies to workflow_dispatch: repo write access already
         # gates who can trigger this, but on a repo shared with people
-        # who shouldn't touch the hardware, this adds a second check —
+        # who shouldn't touch the hardware, this adds a second check:
         # only someone who separately knows FPGA_RUN_SECRET can run it.
         # A push to main skips this: branch protection on main is the
-        # gate for that path instead.
+        # gate for that path instead. The input goes through the
+        # environment, never into the text of the script.
         if: github.event_name == 'workflow_dispatch'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          SECRET: ${{ secrets.FPGA_RUN_SECRET }}
         run: |
-          if [ "${{ inputs.confirm }}" != "${{ secrets.FPGA_RUN_SECRET }}" ]; then
-            echo "::error::confirmation does not match FPGA_RUN_SECRET — refusing to run on the FPGA"
+          if [ -z "$SECRET" ] || [ "$CONFIRM" != "$SECRET" ]; then
+            echo "::error::confirmation does not match FPGA_RUN_SECRET, refusing to run on the FPGA"
             exit 1
           fi
 
@@ -52,121 +72,93 @@ jobs:
           submodules: recursive
           clean: true
 
-      - name: Check the Quartus project reads VHDL-2008
-        # The core uses VHDL-2008 (e.g. `else generate` in the HAS_M selection), and
-        # GHDL's --std=08 in the other workflows hides a Quartus project that still
-        # reads VHDL-1993: only the several-minute synthesis would fail, with
-        # "elsif or else statement inside a generate statement is not supported in
-        # VHDL_1993". Fail in seconds instead, and keep every VHDL file the core
-        # instantiates in the project (m_decode.vhd was once missing).
-        run: |
-          qsf=Insper-RISC-V/src/simulation/internal-mem/quartus/core_fpga_test.qsf
-          if ! grep -Eq '^set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008' "$qsf"; then
-            echo "::error::$qsf does not set VHDL_INPUT_VERSION VHDL_2008; Quartus would read the core as VHDL-1993 and fail in synthesis"
-            exit 1
-          fi
-          for f in Insper-RISC-V/Core/src/shared/*.vhd Insper-RISC-V/Core/src/I/*.vhd Insper-RISC-V/Core/src/Zicclsm/*.vhd Insper-RISC-V/Core/src/M/m_decode.vhd; do
-            grep -q "Core/${f#Insper-RISC-V/Core/}" "$qsf" || { echo "::error::$f is not in $qsf"; exit 1; }
-          done
-
-      - name: Add Quartus to PATH
-        # <<< ADJUST if Quartus is installed somewhere else on the
-        # runner. Reached via /opt/altera_lite (a bind mount of
-        # /home/picow/altera_lite in /etc/fstab), not the /home/picow
-        # path directly — /home/picow is 750, and the runner user
-        # deliberately isn't in the picow group, so it can't traverse
-        # there at all.
-        run: echo "/opt/altera_lite/25.1std/quartus/bin" >> "$GITHUB_PATH"
-
-      - name: Check JTAG chain before wasting a compile on it
-        # A known failure mode on this board (see HARDWARE_PROGRAMMING.md):
-        # the onboard USB-Blaster's JTAG chain intermittently wedges —
-        # `jtagconfig` reports "Unable to read device chain - JTAG
-        # chain broken". For THIS specific symptom, only a physical
-        # power-cycle of the board is confirmed to clear it (killall
-        # jtagd was tried and tested during that investigation and did
-        # NOT help). Still worth one killall+recheck here anyway,
-        # cheaply, in case a *different* JTAG hiccup (stale/wedged
-        # jtagd session from something else entirely) produces the
-        # same "chain broken" message but responds to it — costs a few
-        # seconds either way, and only escalates to a hard failure if
-        # the retry doesn't clear it.
-        #
-        # Needs passwordless sudo for exactly this one command:
-        #   echo 'runner ALL=(root) NOPASSWD: /usr/bin/killall jtagd' \
-        #     | sudo tee /etc/sudoers.d/runner-jtagd
-        run: |
-          if jtagconfig 2>&1 | grep -qi "chain broken"; then
-            echo "jtagconfig reports the JTAG chain is broken — trying killall jtagd + recheck once before giving up..."
-            sudo killall jtagd || true
-            sleep 3
-            if jtagconfig 2>&1 | grep -qi "chain broken"; then
-              echo "::error::JTAG chain still broken after killall jtagd. This board's known failure mode needs a physical power-cycle (~10s off, then on) — not fixable from software. See HARDWARE_PROGRAMMING.md."
-              exit 1
-            fi
-            echo "Chain recovered after killall jtagd — continuing."
-          fi
-
-      - name: Pull the ci-elf image
-        # Everything but Quartus and the board runs in Insper/Infra's ci-elf image (GHDL, the RISC-V
-        # GCC with picolibc, Spike, uv, Python and cocotb): the workstation provides nothing else, so a
-        # run does not depend on what is installed on it. `latest` is the last publication; to pin
-        # one, use its sha- tag.
-        run: docker pull "$IMAGE"
+      # riscv-tools on the host: the steps that drive Quartus and the JTAG cable run outside the image.
+      - uses: actions/checkout@v7
+        with:
+          repository: insper-riscv/Tools
+          path: .tools
 
       - uses: astral-sh/setup-uv@v10.0.1
 
-      - name: Install Python dependencies for the board run (cocotb; riscv-tools comes from the image)
-        # On the runner itself: this step talks to Quartus and the JTAG cable.
-        run: uv sync
-
-      - name: Generate rv32_test.h
-        run: riscv-tools --config tools/riscv_build/config.sdram-flash-regression.yaml generate-header
-
-      - name: Build real test ROM images
-        # The board runs the de0-cv platform (the SDRAM is the RAM; the host reaches it through the
-        # JTAG debug port): the existing programs, then the ones that use the SDRAM.
+      - name: Add Quartus and the RISC-V GCC of the image to PATH
+        # The workstations have no RISC-V toolchain: the compile of the bitstream builds
+        # BOOT_MEMORY, so these two programs run in the image, on the same paths.
         run: |
-          riscv-tools --config tools/riscv_build/config.sdram-flash-regression.yaml compile --emit mif
-          riscv-tools --config tools/riscv_build/config.sdram-flash.yaml compile --emit mif
+          mkdir -p "$RUNNER_TEMP/riscv-bin"
+          for tool in gcc objcopy objdump size; do
+            cat > "$RUNNER_TEMP/riscv-bin/riscv32-unknown-elf-$tool" <<EOF
+          #!/bin/sh
+          exec docker run --rm --user $(id -u):$(id -g) -e HOME=/tmp -v $GITHUB_WORKSPACE:$GITHUB_WORKSPACE -w "\$PWD" $IMAGE riscv32-unknown-elf-$tool "\$@"
+          EOF
+          done
+          chmod +x "$RUNNER_TEMP"/riscv-bin/*
+          echo "$RUNNER_TEMP/riscv-bin" >> "$GITHUB_PATH"
+          echo "/opt/altera_lite/25.1std/quartus/bin" >> "$GITHUB_PATH"
+          echo "RISCV_TOOLS=uv run --project $GITHUB_WORKSPACE/.tools riscv-tools" >> "$GITHUB_ENV"
 
-      - name: Compile and program the uart-echo baseline
-        # One full Quartus compile for the whole job. uart-echo is baked into
-        # the SOF so the dedicated harness can always start from a known state;
-        # every later program is loaded into FLASH live over JTAG.
+      - name: Pull the ci-elf image
+        # `latest` is the last publication; to pin one, use its sha- tag.
+        run: docker pull "$IMAGE"
+
+      - name: Compile the programs of the board stages
+        env:
+          STAGES: ${{ matrix.stages }}
         run: |
-          riscv-tools --config tools/riscv_build/config.yaml \
-            program build/real/uart-echo.mif
+          # shellcheck disable=SC2086
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD" "$IMAGE" \
+            python3 tools/board/board_run.py prepare --stages $STAGES
 
-      - name: Run dedicated physical UART tests
-        # The preceding step has just programmed a fresh uart-echo image, so
-        # avoid programming the same SOF a second time. The harness validates
-        # uart-echo, replaces FLASH with uart-tx and uart-errors over JTAG,
-        # then validates them.
+      - name: Compile the bitstream
+        env:
+          CONFIG: tools/riscv_build/${{ matrix.config }}
+          IMAGE_MIF: ${{ matrix.image_mif }}
+        run: $RISCV_TOOLS --config "$CONFIG" program --compile-only "$IMAGE_MIF"
+
+      - name: Program the board and run the stages
+        # The runner finds the board by its IDCODE and holds its lock file
+        # (/tmp/<board>-<host>.lock) from the programming to the last program, the
+        # same file every other user of the board takes.
+        env:
+          PYTHONUNBUFFERED: "1"
+          SOF: ${{ matrix.sof }}
+          STAGES: ${{ matrix.stages }}
         run: |
-          /opt/riscv-tools/riscv-tools/bin/python tools/riscv_build/uart_hardware_test.py \
-            --port "$UART_PORT" --skip-program
+          # shellcheck disable=SC2086
+          uv run --project .tools python tools/board/board_run.py run \
+            --host "$(hostname -s)" --sof "$SOF" --stages $STAGES
 
-      - name: Run the tohost-only tests on the FPGA
-        # PYTHONUNBUFFERED: Python fully-buffers stdout when it isn't a
-        # TTY (always true under Actions' log capture), so without this
-        # a 40+ minute run can show a blank log the whole time even
-        # though it's progressing normally — not actually stuck.
-        # `tee` also mirrors into build/real/latest.log (same fixed path
-        # used for local `tail -f`), so a run kicked off by CI is
-        # watchable the same way as a local one, from the runner itself.
-        #
-        # What the host lends it: Quartus (read-only) and the JTAG server of the host (jtagd) through
-        # the host network; the USB-Blaster is not passed into the container. The run is the invoking
-        # user's (--user) so the files it writes belong to the runner; --userns=host keeps that valid
-        # on a Docker daemon that remaps users, and does nothing on one that does not.
-        #
-        # The checkout is the working directory, and Insper-RISC-V (with Core, Memory and the
-        # platforms) is a submodule inside it.
+      - name: Physical UART tests
+        # Only the internal-mem top of the DE0-CV has the serial pins, and the test
+        # needs a Pico/Debug Probe wired to them. Without one the step says so in a
+        # warning of the run instead of passing in silence.
+        if: ${{ !cancelled() && matrix.board == 'de0-cv' }}
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          set -o pipefail
-          riscv-tools --config tools/riscv_build/config.yaml run \
-            --exclude uart-echo,uart-tx,uart-errors,uart-stdio \
-            --skip-reconfigure | tee build/real/latest.log
+          if [ ! -e "$UART_PORT" ]; then
+            echo "::warning title=UART tests skipped::no serial adapter at $UART_PORT on $(hostname -s); the UART was NOT tested"
+            exit 0
+          fi
+          qsf=Insper-RISC-V/src/simulation/internal-mem/quartus/core_fpga_test.qsf
+          if ! grep -Eq '^set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008' "$qsf"; then
+            echo "::error::$qsf does not set VHDL_INPUT_VERSION VHDL_2008; Quartus would read the core as VHDL-1993"
+            exit 1
+          fi
+          for f in Insper-RISC-V/Core/src/shared/*.vhd Insper-RISC-V/Core/src/I-E/*.vhd Insper-RISC-V/Core/src/Zicclsm/*.vhd Insper-RISC-V/Core/src/M/m_decode.vhd; do
+            grep -q "Core/${f#Insper-RISC-V/Core/}" "$qsf" || { echo "::error::$f is not in $qsf"; exit 1; }
+          done
+          config=tools/riscv_build/config.yaml
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD" "$IMAGE" \
+            sh -c "riscv-tools --config $config generate-header && riscv-tools --config $config compile --emit mif"
+          # one lock around the programming and the tests of this top
+          $RISCV_TOOLS --root . board lock --host "$(hostname -s)" --board de0-cv --wait 14400 -- \
+            sh -c "$RISCV_TOOLS --config $config program build/real/uart-echo.mif &&
+              uv run --project .tools python tools/riscv_build/uart_hardware_test.py --port $UART_PORT --skip-program"
+
+      - name: Keep the results and the logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: board-${{ matrix.board }}
+          path: build/board/
+          if-no-files-found: ignore
