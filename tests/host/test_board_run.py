@@ -111,6 +111,11 @@ class BootSequenceTests(unittest.TestCase):
             if name != "boot-seq-pass":
                 self.assertIn(name, board_run.BOOT_EXPECT)
 
+    def test_the_regression_leaves_out_what_the_de0_cv_cannot_run(self) -> None:
+        excluded = board_run.STAGES["regression"]["exclude"]
+        self.assertIn("uart-stdio", excluded)
+        self.assertIn("trap-misaligned-ldst", excluded)
+
     def test_the_boot_stages_exist_for_both_boards(self) -> None:
         self.assertEqual(board_run.STAGES["boot-seq"].get("sequence"), board_run.BOOT_SEQUENCE)
         self.assertEqual(board_run.STAGES["boot-seq-de2-115"].get("sequence"), board_run.BOOT_SEQUENCE)

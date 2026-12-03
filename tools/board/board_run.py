@@ -108,6 +108,8 @@ STAGES: dict[str, Stage] = {
             "uart-echo": "pinos físicos da UART, que as placas não têm ligados",
             "uart-tx": "pinos físicos da UART, que as placas não têm ligados",
             "uart-errors": "pinos físicos da UART, que as placas não têm ligados",
+            "uart-stdio": "pinos físicos da UART, que as placas não têm ligados",
+            "trap-misaligned-ldst": "o núcleo da DE0-CV tem Zicclsm, e o acesso desalinhado fora da RAM dá outra causa",
         },
     },
     "sdram": {
