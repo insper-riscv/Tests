@@ -228,6 +228,8 @@ PLATFORM_BOARD = "de0-cv"
 # As etapas que rodam sem `--stages`: as da DE0-CV, porque uma sessão trava uma placa só.
 DEFAULT_STAGES = [name for name, stage in STAGES.items() if stage.get("board", "de0-cv") == "de0-cv"]
 _VERDICT = re.compile(r"^\s*(PASS|FAIL|TIMEOUT)\s+(\S+)")
+# O resumo do riscv-tools escreve FAIL também para o programa que não respondeu; a linha dele antes é que diz.
+_NO_ANSWER = re.compile(r"^(\S+): TIMEOUT/UNKNOWN")
 LOCK_WAIT_S = 14400
 
 
@@ -672,7 +674,7 @@ def set_timeouts(stage: str, wanted: list[str]) -> None:
 
 
 def parse_verdicts(text: str) -> dict[str, str]:
-    """Lê as linhas ``PASS nome`` do resumo do ``riscv-tools``.
+    """Lê o veredito de cada programa na saída do ``riscv-tools``.
 
     Parameters
     ----------
@@ -682,13 +684,17 @@ def parse_verdicts(text: str) -> dict[str, str]:
     Returns
     -------
     dict of {str: str}
-        O veredito de cada nome que aparece no resumo.
+        O veredito de cada nome que aparece no resumo; TIMEOUT para o que não respondeu.
     """
     found: dict[str, str] = {}
     for line in text.splitlines():
         match = _VERDICT.match(line)
         if match:
             found[match.group(2)] = match.group(1)
+    for line in text.splitlines():
+        silent = _NO_ANSWER.match(line)
+        if silent:
+            found[silent.group(1)] = "TIMEOUT"
     return found
 
 
