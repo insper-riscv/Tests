@@ -45,7 +45,7 @@ GHDL analyzes the VHDL-2008 files in the dependency order that `riscv-tools vhdl
 | :--- | :--- |
 | Catches | syntax, type, or port error, circular dependency |
 | Does not catch | wrong logic that compiles |
-| Command | `make check`, in each repository |
+| Command | `make check`, in Core, Memory, Peripherals and Insper-RISC-V; this repository has no such target |
 | Cost | seconds |
 
 ## 4. Level 2, entity
@@ -65,7 +65,7 @@ The SDRAM tests run against a chip model that **aborts the simulation** on any v
 | :--- | :--- |
 | Catches | logic error in a block, handshake protocol, corner case of a state machine |
 | Does not catch | integration error between blocks, or an error that only appears when running a program |
-| Commands | `make test` (all) or `make test TEST=<name>`, in each repository |
+| Commands | `make test` (all) or `make test TEST=<name>`, in Core, Memory and Peripherals; in this repository, the tests of `tests/python` run through `tests/python/runner.py` |
 | Cost | minutes per repository |
 
 ## 5. Level 3, program on the full core
@@ -204,3 +204,7 @@ The real suite measures correctness, not cycles. The time of each program is dom
 | pin delay and clock phase | 8 |
 
 The SDRAM read capture is a class of level 8. The simulation model with registers on the pins assumes one more cycle between the pin and the register than the hardware has, and no level from 0 to 7 shows the difference; only the self-test on the board reports the wrongly read words.
+
+---
+
+Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

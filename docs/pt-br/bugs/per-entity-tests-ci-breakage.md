@@ -23,7 +23,7 @@ Uma entrada com `"skip": true` e um `"skip_reason"` fica fora da varredura `all`
 
 O topo `rv32i3stage_core_sim_test.vhd` instancia duas cópias de `ROM_simulation`, uma para a BOOT_MEMORY (generic `ROM_FILE => BOOT_MEMORY_FILE`) e outra para a FLASH (generic `ROM_FILE => ROM_FILE`). As dez entradas do grupo só passam `ROM_FILE`. Sem `BOOT_MEMORY_FILE`, a BOOT_MEMORY usa o valor padrão da entidade, `default.hex`, que não existe, e a elaboração falha antes de qualquer teste:
 
-```
+```text
 rom_simulation.vhd:79:12:error: cannot open file: default.hex
 ```
 

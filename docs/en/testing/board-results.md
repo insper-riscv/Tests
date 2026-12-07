@@ -237,7 +237,7 @@ The programs of Tests also ran on the boards below, with `board_run.py` and the 
 | DE2-115 (N2) | `de2-115-n2` | 5 | 4 pass | `clint-mtip` fails with code 2; the programs of the 16 MB SDRAM window are out of the level |
 | DE2-115 (N4) | `de2-115` | 18 | 16 pass | `clint-mtip` (code 2) and `flash-const` (code 6) fail; `monitor` and `hex-id` need a person |
 
-On the DE2-115 the banks A and B through the firmware and the ACT4 ELFs did not run. The details are in [resultados-de2-115.md](../../../Insper-RISC-V/docs/pt-br/boards/resultados-de2-115.md).
+On the DE2-115 the banks A and B through the firmware and the ACT4 ELFs did not run. The details are in [resultados-de2-115.md](../../../Insper-RISC-V/docs/en/boards/resultados-de2-115.md).
 
 ---
 
