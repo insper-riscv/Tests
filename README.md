@@ -37,13 +37,14 @@ Os testes de hardware real exigem uma workstation com Quartus, um runner self-ho
 | `c-sdram-bank-b/` | O programa da banca B que os testes de atualização enviam (`update-new`), ligado a partir da banca B e empacotado como versão 2; `make flash-update-images` o reconstrói e escreve o `uart_input.txt` dos testes |
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | Os programas de boot por perfil: o estado que a BOOT deixa na `main` e a espera entre testes (`c-boot/`), o C++ sobre o `crt0` (`cxx-boot/`) e os programas que passam, falham e travam de propósito, para a sequência da placa (`c-boot-seq/`); rodam na simulação, na DE0-CV e na DE2-115 ([boot-per-profile.md](docs/pt-br/testing/boot-per-profile.md)) |
 | `tools/flash_update/` | `make_images.sh`, que constrói a imagem da banca B e a confere contra o `uart_input.txt` com `--check` |
+| `tools/regression/` | `regression.py` e `plan.json`, que rodam todos os programas em cada plataforma, conferem o resultado no Spike e escrevem o relatório único (`make regression`, [README](tools/regression/README.md)) |
 | `tools/riscv_build/` | Configuração deste projeto para o `riscv-tools` (`config.yaml`, `config.fpga-sim.yaml`, `config.sdram-flash.yaml` e as variantes dela para a DE0-CV, `config.hpm-reduced.yaml` e `config.hpm-reduced-asm.yaml` para o núcleo de 4 contadores de 40 bits): estende o `config.platform-*.yaml` da plataforma, que `riscv-tools platform sync` gera a partir do submódulo [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V) (toolchain, mapa de memória, runtime, projeto do Quartus, simulação), e acrescenta só os caminhos dos testes |
 | `tools/board/` | `board_run.py`, que roda os programas nas placas DE0-CV, DE0-Nano, DE10-Lite e DE2-115, e `board_update.py`, que conduz os programas de atualização da FLASH ([board-runner.md](docs/pt-br/testing/board-runner.md)) |
 | `tools/boot/` | `boot_profile.py`, que roda os programas de boot de cada perfil na simulação da plataforma modular e confere o tamanho, o ponto de espera e o `fence.i` da BOOT montada ([boot-per-profile.md](docs/pt-br/testing/boot-per-profile.md)) |
 | `tools/headers/` | `check_platform_headers.py`, que confere cada `include-<placa>/rv32_platform.h` com o `platform.yaml` da plataforma (`make check-headers`) |
 | `tests/host/` | Testes unitários do harness de UART física, do runner de placa, da regressão e da conferência dos cabeçalhos, sem precisar da placa |
 | `tests/python/` | Testes por entidade remanescentes no `tests.json`: sequências de instrução cruas, todas com `skip`, e `irq-programs`, que roda os programas de interrupção no núcleo ([documentação](tests/python/README.md)) |
-| `.github/workflows/` | `real.yml` (hardware real), `sim.yml` (simulação) e `sim-fpga.yml` (simulação do topo de hardware) |
+| `.github/workflows/` | `real.yml` (hardware real), `sim.yml` (simulação), `sim-fpga.yml` (simulação do topo de hardware) e `tree.yml` (árvore do repositório, com `riscv-tools check-tree`) |
 | `docs/` | Referências de hardware e de testes em `docs/pt-br/bugs/` e `docs/pt-br/testing/`; a arquitetura de memória, o boot, o runtime e a programação da placa estão em `docs/` do submódulo `Insper-RISC-V` |
 
 ## 4. Uso Rápido
@@ -91,7 +92,6 @@ riscv-tools --config tools/riscv_build/config.variation.yaml generate-header
 riscv-tools --config tools/riscv_build/config.variation.yaml compile --emit hex
 riscv-tools --config tools/riscv_build/config.variation.yaml sim --exclude uart-echo,uart-tx,uart-errors,uart-stdio
 ```
-
 
 Os programas de `asm-plic/` provam as interrupções externas de ponta a ponta na plataforma `modular`, que tem o temporizador, as duas GPIO, as duas UART e o PLIC. Para cada fonte, o programa habilita a causa no periférico e no PLIC, provoca o evento, entra no handler, faz claim, trata, completa e confere o identificador e o status registrados: `plic-timer` (estouro), `plic-switches` e `plic-keys` (borda de subida, de descida, nível alto e nível baixo, e um pino fora da máscara), `plic-uart` (transmissor vazio, byte recebido com o TX ligado ao RX pelo testbench, erro) e `plic-uart-jtag` (os mesmos três, com o hospedeiro JTAG simulado pelo testbench e comandado pelo programa por `fromhost`). `plic-priority` confere com duas fontes a prioridade, o desempate pelo menor identificador, o limiar e a prioridade zero. A plataforma `de0-cv` simulada tem o chip de FLASH, e `asm-plic-de0-cv/plic-flash` confere a conclusão e a recusa de um comando e a causa de transmissor vazio da UART sobre JTAG.
 

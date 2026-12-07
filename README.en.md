@@ -1,4 +1,4 @@
-# Testes
+# Tests
 
 🌐 [Português](README.md) · [English](README.en.md)
 
@@ -10,13 +10,13 @@ Real-hardware and simulation test suite of the `RV32IM` RISC-V core, driven by t
 - [CONTRIBUTING.en.md](CONTRIBUTING.en.md): mandatory contribution rules, C23 and Python standards, documentation rules, and verification before opening a Pull Request.
 - [CITATION.cff](CITATION.cff): software citation metadata.
 - [riscv-tools](https://github.com/insper-riscv/Tools/blob/main/README.en.md): complete reference of each `riscv-tools` subcommand.
-- [tools/riscv_build/README.md](tools/riscv_build/README.md): conventions specific to this suite (test format, hardware facts, and how to write a new test).
-- [placa.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/guide/placa.md): permanent rule on compiling and programming the board, and the JTAG bug already diagnosed.
-- [memoria.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/memoria.md): BOOT_MEMORY, FLASH, and RAM architecture.
-- [runtime.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/runtime.md): C runtime (picolibc, `crt0`, and toolchain linker script), platform file, `stdout`, and Spike.
-- [boot.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/boot.md): boot state, picolibc `crt0`, and `boot_memory.S`.
-- [atualizacao-de-programa.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/atualizacao-de-programa.md): FLASH rewrite over JTAG and boot handoff between tests.
-- [simulacao.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/guide/simulacao.md): hardware-top simulation with the real Quartus memories.
+- [tools/riscv_build/README.en.md](tools/riscv_build/README.en.md): conventions specific to this suite (test format, hardware facts, and how to write a new test).
+- [placa.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/guide/placa.md): permanent rule on compiling and programming the board, and the JTAG bug already diagnosed.
+- [memoria.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/memoria.md): BOOT_MEMORY, FLASH, and RAM architecture.
+- [runtime.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/runtime.md): C runtime (picolibc, `crt0`, and toolchain linker script), platform file, `stdout`, and Spike.
+- [boot.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/boot.md): boot state, picolibc `crt0`, and `boot_memory.S`.
+- [atualizacao-de-programa.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/atualizacao-de-programa.md): FLASH rewrite over JTAG and boot handoff between tests.
+- [simulacao.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/guide/simulacao.md): hardware-top simulation with the real Quartus memories.
 - [stepper-motor.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/stepper-motor.md): JP2 GPIO, pinout, and test program for the 28BYJ-48 motor with ULN2003.
 - [docs/en/bugs/pll-lock-loss.md](docs/en/bugs/pll-lock-loss.md), [docs/en/bugs/small-data-section.md](docs/en/bugs/small-data-section.md), and [docs/en/bugs/data-harvard.md](docs/en/bugs/data-harvard.md): PLL lock loss, small data and the `gp` register, and `.data` initialization on the Harvard core.
 - [docs/en/bugs/per-entity-tests-ci-breakage.md](docs/en/bugs/per-entity-tests-ci-breakage.md): the per-entity test suite and the `instructions` group with `skip`.
@@ -32,17 +32,19 @@ Real-hardware tests require a workstation with Quartus, a self-hosted GitHub Act
 | `asm/`, `c/` | The 132 common tests of the suite (91 in assembly and 41 in C), one `<name>/src.S` or `<name>/src.c` per folder |
 | `c-stepper/` | The `stepper-motor` and `stepper-uart` programs, exclusive to the `internal-mem` motor GPIO and run with `config.stepper-motor.yaml` |
 | `asm-hpm-reduced/` | The `hpm-reduced` program, which expects the core with 4 event counters of 40 bits and so lives apart from `asm/` (which runs on the full profile); it runs with `config.hpm-reduced.yaml` |
+| `c-sdram/` | Programs that use the SDRAM of the `sdram` platform, one `<name>/src.c` per folder; each one checks itself and signals PASS or FAIL |
 | `c-sdram-update/` | The FLASH program update programs, `flash-update` (complete update of bank B) and `flash-update-interrupted` (the header of bank B is not written, the system returns to bank A); each receives the image of `uart_input.txt` over the UART and runs with `config.sdram-flash-update.yaml` (fast chip) and `config.sdram-flash-update-slow.yaml` (slow chip) |
 | `c-sdram-bank-b/` | The bank B program that the update tests send (`update-new`), linked from bank B and packed as version 2; `make flash-update-images` rebuilds it and writes the `uart_input.txt` of the tests |
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | The boot programs per profile: the state the BOOT leaves at `main` and the wait between tests (`c-boot/`), C++ on top of the `crt0` (`cxx-boot/`) and the programs that pass, fail and hang on purpose, for the board sequence (`c-boot-seq/`); they run in simulation, on the DE0-CV and on the DE2-115 ([boot-per-profile.md](docs/en/testing/boot-per-profile.md)) |
 | `tools/flash_update/` | `make_images.sh`, which builds the image of bank B and checks it against the `uart_input.txt` with `--check` |
+| `tools/regression/` | `regression.py` and `plan.json`, which run every program on each platform, cross-check the result on Spike and write the single report (`make regression`, [README](tools/regression/README.en.md)) |
 | `tools/riscv_build/` | This project's configuration for `riscv-tools` (`config.yaml`, `config.fpga-sim.yaml`, `config.sdram-flash.yaml` and its variants for the DE0-CV, `config.hpm-reduced.yaml` and `config.hpm-reduced-asm.yaml` for the core of 4 counters of 40 bits): it extends the `config.platform-*.yaml` that `riscv-tools platform sync` generates from the [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V) submodule (toolchain, memory map, runtime, Quartus project, and simulation), and adds only the test paths |
 | `tools/board/` | `board_run.py`, which runs the programs on the DE0-CV, DE0-Nano, DE10-Lite and DE2-115 boards, and `board_update.py`, which drives the FLASH update programs ([board-runner.md](docs/en/testing/board-runner.md)) |
 | `tools/boot/` | `boot_profile.py`, which runs the boot programs of each profile in the simulation of the modular platform and checks the size, the wait point and the `fence.i` of the BOOT that was built ([boot-per-profile.md](docs/en/testing/boot-per-profile.md)) |
 | `tools/headers/` | `check_platform_headers.py`, which checks each `include-<board>/rv32_platform.h` against the `platform.yaml` of the platform (`make check-headers`) |
 | `tests/host/` | Unit tests of the physical UART harness, the board runner, the regression and the header check, with no board needed |
-| `tests/python/` | Remaining per-entity tests in `tests.json`: raw instruction sequences, all marked `skip`, and `irq-programs`, which runs the interrupt programs on the core ([documentation](tests/python/README.md)) |
-| `.github/workflows/` | `real.yml` (real hardware), `sim.yml` (simulation), and `sim-fpga.yml` (hardware-top simulation) |
+| `tests/python/` | Remaining per-entity tests in `tests.json`: raw instruction sequences, all marked `skip`, and `irq-programs`, which runs the interrupt programs on the core ([documentation](tests/python/README.en.md)) |
+| `.github/workflows/` | `real.yml` (real hardware), `sim.yml` (simulation), `sim-fpga.yml` (hardware-top simulation), and `tree.yml` (repository tree, with `riscv-tools check-tree`) |
 | `docs/` | Hardware and test references in `docs/en/bugs/` and `docs/en/testing/`; the memory architecture, boot, runtime, and board programming are in the `docs/` of the `Insper-RISC-V` submodule |
 
 ## 4. Quick Start
@@ -94,7 +96,19 @@ riscv-tools --config tools/riscv_build/config.variation.yaml sim --exclude uart-
 
 The programs in `asm-plic/` prove the external interrupts end to end on the `modular` platform, which has the timer, the two GPIOs, the two UARTs and the PLIC. For each source the program enables the cause in the peripheral and in the PLIC, raises the event, enters the handler, claims, services, completes and checks the logged id and status: `plic-timer` (overflow), `plic-switches` and `plic-keys` (rising edge, falling edge, high level and low level, and a pin outside the mask), `plic-uart` (transmitter empty, a received byte with TX wired to RX by the testbench, error) and `plic-uart-jtag` (the same three, with the JTAG host simulated by the testbench and commanded by the program through `fromhost`). `plic-priority` checks priority, the lower-id tie-break, the threshold and priority zero with two sources. The simulated `de0-cv` platform has the FLASH chip, and `asm-plic-de0-cv/plic-flash` checks the completion and the refusal of a command and the transmitter-empty cause of the JTAG UART.
 
-The commands are the ones in the Portuguese README. The map of the programs is in `include-plic/` (modular) and `include-plic-de0-cv/`, and the shared macros in `include-plic/rv32_plic_macros.h`. With `SIM_TRACE_IRQ=1` before the simulation command the testbench logs every change of the PLIC lines and of `MEIP`.
+```bash
+ulimit -s unlimited
+riscv-tools --profile rv32im_zicclsm_zicsr --memory rom=ext,ram=int,icache=on,dcache=off \
+  platform sync --prefix Insper-RISC-V --source Insper-RISC-V/src/simulation/modular/config.yaml \
+  --output tools/riscv_build/config.generated-plic.yaml
+riscv-tools --config tools/riscv_build/config.plic.yaml generate-header
+riscv-tools --config tools/riscv_build/config.plic.yaml compile --emit hex
+riscv-tools --config tools/riscv_build/config.plic.yaml sim
+riscv-tools --config tools/riscv_build/config.plic-de0-cv.yaml compile --emit hex
+riscv-tools --config tools/riscv_build/config.plic-de0-cv.yaml sim
+```
+
+The map of the programs is in `include-plic/` (modular) and `include-plic-de0-cv/`, and the shared macros in `include-plic/rv32_plic_macros.h`. With `SIM_TRACE_IRQ=1` before the simulation command the testbench logs every change of the PLIC lines and of `MEIP`. The same programs run on the board with the `fpga-*` platform that has the sources, after `generate-header` and `compile`.
 
 ---
 
