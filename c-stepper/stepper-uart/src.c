@@ -42,7 +42,7 @@ static constexpr uint32_t REVERSE_SEQUENCE[SEQUENCE_LENGTH] = {
 };
 
 /* Instancia do driver ligada ao GPIO do motor pela configuracao da plataforma. */
-static rv32_gpio_t motor_gpio;
+static Rv32Gpio motor_gpio;
 
 /* Le a metade baixa do contador de ciclos do nucleo. */
 static uint32_t read_cycle(void)
@@ -66,7 +66,7 @@ static void wait_cycles(uint32_t cycles)
 static void require(bool condition)
 {
     if (!condition) {
-        rv32_gpio_write(motor_gpio, UINT32_C(0));
+        Rv32GpioWrite(motor_gpio, UINT32_C(0));
         RV32_FAIL(1);
     }
 }
@@ -74,7 +74,7 @@ static void require(bool condition)
 /* Aplica um estado de quatro bits as entradas do ULN2003. */
 static void write_coils(uint32_t value)
 {
-    rv32_gpio_write(motor_gpio, value);
+    Rv32GpioWrite(motor_gpio, value);
 }
 
 /*
@@ -86,7 +86,7 @@ static void validate_sequence(const uint32_t sequence[SEQUENCE_LENGTH])
 {
     for (uint32_t index = 0; index < SEQUENCE_LENGTH; ++index) {
         write_coils(sequence[index]);
-        require(rv32_gpio_read_output(motor_gpio) == sequence[index]);
+        require(Rv32GpioReadOutput(motor_gpio) == sequence[index]);
     }
     write_coils(UINT32_C(0));
 }
@@ -109,13 +109,13 @@ int main(void)
 {
     char command;
 
-    motor_gpio = rv32_gpio_platform_new(RV32_GPIO_DEFAULT_INSTANCE);
-    require(rv32_gpio_valid(motor_gpio));
+    motor_gpio = Rv32GpioPlatformNew(kRv32GpioDefaultInstance);
+    require(Rv32GpioValid(motor_gpio));
 
     /* Carrega zero antes de habilitar as quatro linhas como saidas. */
     write_coils(UINT32_C(0));
-    rv32_gpio_direction(motor_gpio, MOTOR_OUTPUT_MASK);
-    require(rv32_gpio_get_direction(motor_gpio) == MOTOR_OUTPUT_MASK);
+    Rv32GpioSetDirection(motor_gpio, MOTOR_OUTPUT_MASK);
+    require(Rv32GpioGetDirection(motor_gpio) == MOTOR_OUTPUT_MASK);
 
     printf("READY\n");
 

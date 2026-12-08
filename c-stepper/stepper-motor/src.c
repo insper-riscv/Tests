@@ -31,7 +31,7 @@ static constexpr uint32_t HALF_STEP_SEQUENCE[SEQUENCE_LENGTH] = {
 };
 
 /* Instância do driver ligada ao GPIO do motor pela configuração da plataforma. */
-static rv32_gpio_t motor_gpio;
+static Rv32Gpio motor_gpio;
 
 /* Lê a metade baixa do contador de ciclos do núcleo. */
 static uint32_t read_cycle(void)
@@ -63,7 +63,7 @@ static void require(bool condition)
 /* Aplica um estado de quatro bits às entradas do ULN2003. */
 static void write_coils(uint32_t value)
 {
-    rv32_gpio_write(motor_gpio, value);
+    Rv32GpioWrite(motor_gpio, value);
 }
 
 /* Confere o caminho CPU/GPIO e expõe uma sequência curta à simulação. */
@@ -73,7 +73,7 @@ static void validate_half_step_sequence(void)
         uint32_t expected = HALF_STEP_SEQUENCE[index];
 
         write_coils(expected);
-        require(rv32_gpio_read_output(motor_gpio) == expected);
+        require(Rv32GpioReadOutput(motor_gpio) == expected);
     }
     write_coils(UINT32_C(0));
 }
@@ -102,15 +102,15 @@ static void rotate_reverse(uint32_t steps)
 /* Gira cerca de um quarto de volta em cada sentido e desenergiza o motor. */
 int main(void)
 {
-    motor_gpio = rv32_gpio_platform_new(RV32_GPIO_DEFAULT_INSTANCE);
-    require(rv32_gpio_valid(motor_gpio));
+    motor_gpio = Rv32GpioPlatformNew(kRv32GpioDefaultInstance);
+    require(Rv32GpioValid(motor_gpio));
 
     /* Carrega zero antes de habilitar as quatro linhas como saídas. */
     write_coils(UINT32_C(0));
-    rv32_gpio_direction(motor_gpio, MOTOR_OUTPUT_MASK);
+    Rv32GpioSetDirection(motor_gpio, MOTOR_OUTPUT_MASK);
 
-    require(rv32_gpio_get_direction(motor_gpio) == MOTOR_OUTPUT_MASK);
-    require(rv32_gpio_read_output(motor_gpio) == UINT32_C(0));
+    require(Rv32GpioGetDirection(motor_gpio) == MOTOR_OUTPUT_MASK);
+    require(Rv32GpioReadOutput(motor_gpio) == UINT32_C(0));
     validate_half_step_sequence();
 
     rotate_forward(STEPS_PER_DIRECTION);
@@ -119,6 +119,6 @@ int main(void)
 
     /* Nenhuma bobina permanece energizada depois do teste. */
     write_coils(UINT32_C(0));
-    require(rv32_gpio_read_output(motor_gpio) == UINT32_C(0));
+    require(Rv32GpioReadOutput(motor_gpio) == UINT32_C(0));
     RV32_PASS();
 }
