@@ -19,6 +19,7 @@ permissions:
 jobs:
   # Passos rapidos que nao simulam nada: harness do host, configs das plataformas, mapa de memoria.
   sim-host:
+    name: "Python: Unit-Test (host)"
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 15
     container:
@@ -54,7 +55,7 @@ jobs:
         run: riscv-tools --root Insper-RISC-V check-memory-map --platform src/cyclone-v/de0-cv/platform.yaml
 
   sim-stepper:
-    name: sim-stepper-motor
+    name: "VHDL: Simulation (stepper-motor)"
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     container:
@@ -82,7 +83,7 @@ jobs:
   # b (ROM interna, RAM externa atras da cache de dados) e c (RAM interna, ROM externa atras da cache de
   # instrucoes) ainda nao tem topo de simulacao que rode os programas deste repositorio: veja o README.
   sim-matrix:
-    name: sim-${{ matrix.arch }}-${{ matrix.base }}
+    name: "VHDL: Simulation (${{ matrix.arch }}-${{ matrix.base }})"
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 120
     container:
@@ -227,6 +228,7 @@ jobs:
 
   # Os programas que usam a SDRAM, na plataforma com a FLASH atras das caches.
   sim-sdram-flash:
+    name: "VHDL: Simulation (sdram-flash)"
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 45
     container:
@@ -255,6 +257,7 @@ jobs:
 
   # Os mesmos programas com um chip de FLASH lento: nada pode depender da latencia.
   sim-flash-slow:
+    name: "VHDL: Simulation (flash-slow)"
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 45
     container:
@@ -285,6 +288,7 @@ jobs:
   # controlador e reinicia; a boot ROM executa a banca nova (flash-update) ou volta à banca A (flash-update-interrupted).
   # Com o chip de FLASH rápido e com o lento: o resultado não pode depender da latência.
   sim-update:
+    name: "VHDL: Simulation (update, ${{ matrix.config }})"
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 45
     container:
@@ -318,6 +322,7 @@ jobs:
           if-no-files-found: ignore
 
   unit-vhdl:
+    name: "VHDL: Unit-Test"
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 30
     container:
@@ -343,6 +348,7 @@ jobs:
   # A regressao completa com a verificacao cruzada do Spike repete as simulacoes acima, entao so roda
   # na main e a pedido (nao atrasa o PR). Um job pulado conta como sucesso no agregador.
   regression:
+    name: "VHDL: Simulation (regression)"
     if: github.event_name != 'pull_request'
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 120
@@ -367,9 +373,10 @@ jobs:
           path: build/regression/
           if-no-files-found: ignore
 
-  # O check que o ruleset ou a protecao de branch exige: continua se chamando test-sim e so passa
+  # O check que o ruleset ou a protecao de branch exige: o nome do job (VHDL: Simulation (all)) nao muda e so passa
   # quando todos os jobs acima passaram (ou, no caso da regressao, foram pulados).
   test-sim:
+    name: "VHDL: Simulation (all)"
     if: always()
     needs: [sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, unit-vhdl, regression]
     runs-on: ubuntu-26.04
