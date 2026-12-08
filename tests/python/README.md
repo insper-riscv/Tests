@@ -1,71 +1,56 @@
-# `tests/python`: VHDL unit tests that need the simulation memories (cocotb + GHDL)
+# `tests/python`: testes de VHDL que precisam das memórias de simulação (cocotb e GHDL)
 
-The per-entity tests of the core itself (ALU, register file, control, hazard and
-forwarding units, extenders, store manager, bubble mux, instruction decoder)
-moved to [Core](https://github.com/insper-riscv/Core), the memory model tests to
-[Memory](https://github.com/insper-riscv/Memory) and the clock generator's to
-[Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V), with their history. What stays
-here needs the platform's simulation top: the whole-core instruction tests
-(`unittests/instructions`), all `skip`ped, and the interrupt programs
-(`unittests/irq`, entry `irq-programs`), which run. Paths in
-`tests.json` are relative to this repository's root: `Insper-RISC-V/Core/...` for the core,
-`Insper-RISC-V/Memory/...` for the memories and `Insper-RISC-V/src/...` for the platform's
-simulation top.
+🌐 [Português](README.md) · [English](README.en.md)
 
+## 1. Escopo
 
-Cocotb testbenches that exercise individual VHDL entities (`ALU`,
-`RegFile`, `ROM_simulation`, control/hazard/forwarding units, etc.)
-directly, one file per entity. This is a separate, older suite from
-the `asm`/`c` tests the rest of this repo uses: it doesn't go through
-`riscv-tools`' compiler/linker/`config.yaml` at all, it just elaborates
-a handful of `.vhd` sources per test and drives the entity's ports
-straight from Python.
+Os testes por entidade do núcleo (ALU, banco de registradores, controle, unidades de hazard e de forwarding, extensores, gerenciador de store, bubble mux, decodificador de instrução) foram para o [Core](https://github.com/insper-riscv/Core), os testes dos modelos de memória para o [Memory](https://github.com/insper-riscv/Memory) e o do gerador de clocks para o [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V), com o histórico. O que fica aqui precisa do topo de simulação da plataforma: os testes de instrução do núcleo inteiro (`unittests/instructions`), todos com `skip`, e os programas de interrupção (`unittests/irq`, entrada `irq-programs`), que rodam.
 
-## Structure
+Os caminhos do `tests.json` são relativos à raiz deste repositório: `Insper-RISC-V/Core/...` para o núcleo, `Insper-RISC-V/Memory/...` para as memórias e `Insper-RISC-V/src/...` para o topo de simulação. Os testbenches são módulos cocotb que elaboram alguns `.vhd` por teste e dirigem as portas a partir do Python, sem o compilador, o linker nem o `config.yaml` do `riscv-tools`.
 
-```
+## 2. Estrutura
+
+```text
 tests/python/
-├── runner.py                    # catalog loader + cocotb/GHDL driver
-├── tests.json                   # catalog: name -> {toplevel, sources, test_module, ...}
+├── runner.py        # carregador do catálogo e driver cocotb/GHDL
+├── tests.json       # catálogo: nome -> {toplevel, sources, test_module, ...}
+├── utils/           # auxiliares compartilhados pelos módulos de teste
 ├── unittests/
-│   ├── entities/                # one file per VHDL entity (ALU.py, RAM.py, ...)
-│   │   └── data/                # fixture files an entity test's generics point at (e.g. testROM.hex)
-│   ├── instructions/            # raw hand-assembled instruction-sequence tests (see "Known issue" below)
-│       └── codes/                # the .hex images those tests load
-│   └── irq/                     # the asm-irq/ programs on the core with a CLINT model (see ../../docs/en/testing/interrupt-programs.md)
-└── sim_build/                   # generated: <group>/<name>/{waves.ghw, ...} per test
+│   ├── entities/    # testes por entidade (vazia, foram para os repositórios de VHDL)
+│   ├── instructions/# sequências de instrução montadas à mão
+│   │   └── codes/   # as imagens que esses testes carregam
+│   └── irq/         # os programas de asm-irq/ no núcleo com um modelo de CLINT
+└── sim_build/       # gerada, uma pasta por teste
 ```
 
-## Running
+Os testes de interrupção estão descritos em [interrupt-programs.md](../../docs/pt-br/testing/interrupt-programs.md).
+
+## 3. Execução
 
 ```bash
-uv run python tests/python/runner.py            # every entry in tests.json (skips "skip": true ones)
-uv run python tests/python/runner.py ALU        # one entry, by its tests.json key
+uv run python tests/python/runner.py             # toda entrada do tests.json que não tem skip
+uv run python tests/python/runner.py irq-programs  # uma entrada, pela chave do tests.json
 ```
 
-`SIM` picks the simulator GHDL/cocotb uses (defaults to `ghdl`, matching
-the rest of this repo's `sim` suite). This is the same command
-`.github/workflows/sim.yml` runs in CI.
+A variável `SIM` escolhe o simulador, `ghdl` por padrão. O comando é o mesmo que o `.github/workflows/sim.yml` roda no CI.
 
-## The catalog (`tests.json`)
+## 4. O Catálogo
 
-Each entry is a test name (used as the CLI argument above) mapping to:
+Cada entrada do `tests.json` é o nome de um teste, usado como argumento da linha de comando, com os campos abaixo.
 
-| Field | Meaning |
+| Campo | Significado |
 | :--- | :--- |
-| `toplevel` | The VHDL entity to elaborate (lowercase, matching the `.vhd`'s own entity name) |
-| `sources` | Every `.vhd` file the entity needs, as paths relative to this repo's root, e.g. `Insper-RISC-V/Core/src/I-E/alu.vhd` |
-| `test_module` | Dotted Python path to the test file, e.g. `tests.python.unittests.entities.ALU` |
-| `parameters` | Optional: VHDL generics to pass (e.g. `ROM_FILE` for an entity that loads a memory image) |
-| `skip` / `skip_reason` | Optional: excluded from the `all` sweep with the reason printed, but still runs if invoked by name explicitly |
+| `toplevel` | Entidade VHDL a elaborar, em minúsculas |
+| `sources` | Todo `.vhd` de que a entidade precisa, relativo à raiz deste repositório |
+| `test_module` | Caminho Python do arquivo de teste, por exemplo `tests.python.unittests.irq.programs` |
+| `parameters` | Opcional, os generics VHDL a passar |
+| `skip` e `skip_reason` | Opcionais, fora da varredura completa com o motivo impresso, e ainda executados quando chamados pelo nome |
 
-`runner.py` infers the output group (`entities`/`instructions`/`misc`)
-from whether `test_module` contains `.entities.` or `.instructions.`,
-and uses that to name the test's `sim_build/` subfolder.
+O `runner.py` deriva o grupo de saída (`entities`, `instructions` ou `misc`) do `test_module` e dá esse nome à subpasta de `sim_build/`.
 
-## Writing a new entity test
+## 5. Escrever um Teste
 
-1. Create `tests/python/unittests/entities/MyEntity.py`:
+1. Criar o módulo de teste em `tests/python/unittests/`, por exemplo:
 
    ```python
    import cocotb
@@ -79,41 +64,30 @@ and uses that to name the test's `sim_build/` subfolder.
        assert int(dut.my_output.value) == 1
    ```
 
-   Assertions are plain `assert`; any exception raised inside a
-   `@cocotb.test()` marks it FAIL under cocotb 2.0, no special
-   exception class needed.
+   Um `assert` simples marca o teste como falho no cocotb 2.0.
 
-2. Add it to `tests.json`:
+2. Acrescentar a entrada ao `tests.json`:
 
    ```json
    "MyEntity": {
        "toplevel": "myentity",
-       "sources": ["../src/MyEntity.vhd"],
+       "sources": ["Insper-RISC-V/Core/src/MyEntity.vhd"],
        "test_module": "tests.python.unittests.entities.MyEntity"
    }
    ```
 
-3. Run it on its own first: `uv run python tests/python/runner.py MyEntity`.
+3. Rodar só ele com `uv run python tests/python/runner.py MyEntity`.
 
-## Known issue: the 10 `instructions` tests are all skipped
+## 6. Os Testes `instructions`
 
-The `instructions` group (`one`, `two`, `three`, `four`, `five`, `six`,
-`MUL`, `FWD`, `LOAD_USE`, `MEXT`) predates the BOOT_MEMORY+FLASH memory
-redesign and assumes code starts executing at address `0` with no boot
-delay, which is no longer how the core resets. Fixing this needs a real
-rewrite (a `BOOT_MEMORY_FILE` generic, `.hex` images re-padded to
-`FLASH_BASE`, and corrected cycle counts), not a parameter tweak, so
-these 10 entries carry `"skip": true` for now; see
-[per-entity-tests-ci-breakage.md](../../docs/en/bugs/per-entity-tests-ci-breakage.md)
-for the conditions to re-enable them. The 13 `entities` tests are unaffected and
-run normally.
+Os dez testes do grupo `instructions` (`one`, `two`, `three`, `four`, `five`, `six`, `MUL`, `FWD`, `LOAD_USE` e `MEXT`) supõem que o código começa a executar no endereço `0` sem atraso de boot, o que não é como o núcleo sai do reset. Eles levam `"skip": true`, e [per-entity-tests-ci-breakage.md](../../docs/pt-br/bugs/per-entity-tests-ci-breakage.md) lista as condições para habilitá-los de novo.
 
-## Viewing waveforms (GTKWave)
+## 7. Formas de Onda
 
-Every run writes `waves.ghw` into that test's `sim_build/<group>/<name>/`:
+Cada execução grava `waves.ghw` em `sim_build/<grupo>/<nome>/`, e o GTKWave o abre:
 
 ```bash
-gtkwave tests/python/sim_build/entities/ALU/waves.ghw
+gtkwave tests/python/sim_build/instructions/one/waves.ghw
 ```
 
 ---

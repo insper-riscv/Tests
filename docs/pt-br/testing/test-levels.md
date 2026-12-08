@@ -45,7 +45,7 @@ O GHDL analisa os arquivos VHDL-2008 na ordem de dependência que o `riscv-tools
 | :--- | :--- |
 | Pega | erro de sintaxe, tipo, porta ou dependência circular |
 | Não pega | lógica errada que compila |
-| Comando | `make check`, em cada repositório |
+| Comando | `make check`, em Core, Memory, Peripherals e Insper-RISC-V; este repositório não tem esse alvo |
 | Custo | segundos |
 
 ## 4. Nível 2, entidade
@@ -65,7 +65,7 @@ Os testes da SDRAM rodam contra um modelo do chip que **aborta a simulação** e
 | :--- | :--- |
 | Pega | erro de lógica de um bloco, protocolo de um handshake, caso de borda de uma máquina de estados |
 | Não pega | erro de integração entre blocos, ou erro que só aparece rodando um programa |
-| Comandos | `make test` (todos) ou `make test TEST=<nome>`, em cada repositório |
+| Comandos | `make test` (todos) ou `make test TEST=<nome>`, em Core, Memory e Peripherals; neste repositório, os testes de `tests/python` rodam por `tests/python/runner.py` |
 | Custo | minutos por repositório |
 
 ## 5. Nível 3, programa no core completo
@@ -204,3 +204,7 @@ A suíte real mede correção, não ciclos. O tempo de cada programa é dominado
 | atraso de pino e fase de clock | 8 |
 
 A captura de leitura da SDRAM é uma classe do nível 8. O modelo de simulação com registradores nos pinos supõe um ciclo a mais entre o pino e o registrador do que o hardware tem, e nenhum nível de 0 a 7 mostra a diferença; só o autoteste na placa acusa as palavras lidas erradas.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

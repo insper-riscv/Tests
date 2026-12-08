@@ -29,7 +29,7 @@ core_reset <= (not pll_locked) or (not FPGA_RESET_N);
 
 Se `pll_locked` cai, o core inteiro, e com ele o hub de debug da camada 2, fica em reset. O PLL só tenta travar de novo se receber um pulso na porta `rst`, porque a IP é gerada com `gui_pll_auto_reset` em `Off` e não re-trava sozinha. O Quartus avisa quando essa porta está solta:
 
-```
+```text
 Warning: RST port on the PLL is not properly connected on instance
 pll:pll_inst|pll_0002:pll_inst|altera_pll:altera_pll_i|general[0].gpll.
 ```

@@ -23,7 +23,7 @@ An entry with `"skip": true` and a `"skip_reason"` stays out of the `all` sweep;
 
 The top `rv32i3stage_core_sim_test.vhd` instantiates two copies of `ROM_simulation`, one for the BOOT_MEMORY (generic `ROM_FILE => BOOT_MEMORY_FILE`) and one for the FLASH (generic `ROM_FILE => ROM_FILE`). The ten entries only pass `ROM_FILE`. Without `BOOT_MEMORY_FILE`, the BOOT_MEMORY uses the default value of the entity, `default.hex`, which does not exist, and the elaboration fails before any test:
 
-```
+```text
 rom_simulation.vhd:79:12:error: cannot open file: default.hex
 ```
 
