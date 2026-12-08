@@ -54,7 +54,19 @@ uv run python -m unittest discover -s tests/host                              # 
 make check-headers                                                            # Each rv32_platform.h against its platform.yaml
 ```
 
-The `Repository: Tree` job, in its own workflow, checks the repository tree with `riscv-tools check-tree`.
+The CI runs the jobs below on every Pull Request.
+
+| Job | What it checks |
+| :--- | :--- |
+| `Repository: Tree` | The repository tree, with `riscv-tools check-tree` |
+| `Repository: Guides` | The Markdown and Bash guides, with `riscv-tools --root . check-guides --lang markdown,bash` in the `ci-elf` image |
+| `Repository: Version-Bump` | The version of `pyproject.toml` and `uv.lock` above the one on `main` when the PR changes more than documentation, submodules and CI |
+| `Python: Unit-Test (host)` and `VHDL: Unit-Test` | The host tests and the per-entity tests |
+| `VHDL: Simulation (<variant>)` | Each variant of the simulation, on the lab machines |
+| `VHDL: Simulation (all)` | Passes when every simulation passed or was reused |
+| `CI: Reuse` | Computes, for each simulation and for each profile of the matrix, the key of the inputs and takes out of the CI the ones that already passed with the same key |
+
+The key of a simulation is the hash of the versioned tree without the documentation and without the other workflows, with the commit of the `Insper-RISC-V` submodule, and of the digest of the `ci-elf` image. A manual run never reuses a pass. The test on the board (`FPGA: Real-Test`) depends on the state of the board and is never reused.
 
 When adding, renaming, or removing any versioned file, immediately update:
 - `tools/riscv_build/config.yaml`

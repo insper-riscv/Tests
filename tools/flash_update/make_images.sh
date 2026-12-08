@@ -9,10 +9,10 @@ riscv-tools --config "$config" compile --emit hex
 image=build-bank-b/sim/update-new.image.bin
 riscv-tools flash-image verify "$image"
 for test in flash-update flash-update-interrupted; do
-    target=c-sdram-update/$test/uart_input.txt
-    if [ "${1:-}" = "--check" ]; then
-        cmp "$image" "$target"
-    else
-        cp "$image" "$target"
-    fi
+  target=c-sdram-update/$test/uart_input.txt
+  if [ "${1:-}" = "--check" ]; then
+    cmp "$image" "$target"
+  else
+    cp "$image" "$target"
+  fi
 done

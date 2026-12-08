@@ -9,7 +9,9 @@ The repository workflows use GitHub-hosted runners and the lab's own runners, de
 | Workflow | Job | Runner | Container |
 | :--- | :--- | :--- | :--- |
 | `sim.yml` | `Python: Unit-Test (host)`, `VHDL: Simulation (<arch>-<base>)`, `VHDL: Simulation (sdram-flash)`, `VHDL: Simulation (flash-slow)`, `VHDL: Simulation (update, <config>)`, `VHDL: Unit-Test`, `VHDL: Simulation (regression)` | `self-hosted` with the `sim` label | `ghcr.io/insper-riscv/ci-elf:latest` |
-| `sim.yml` | `VHDL: Simulation (all)` (aggregator) | `ubuntu-26.04` | none |
+| `sim.yml` | `VHDL: Simulation (all)` (aggregator) and `CI: Reuse` | `ubuntu-26.04` | none |
+| `lint.yml` | `Repository: Guides` | `ubuntu-26.04` | `ghcr.io/insper-riscv/ci-elf:latest` |
+| `version-bump.yml` | `Repository: Version-Bump` | `ubuntu-26.04` | none |
 | `tree.yml` | `Repository: Tree` | `ubuntu-26.04` | none |
 | `sim-fpga.yml` | all | as defined in the file itself | as defined in the file itself |
 | `real.yml` | board tests | `self-hosted` with the `quartus` label and, per job, `DE0-CV` or `DE2-115` | as defined in the file itself |
