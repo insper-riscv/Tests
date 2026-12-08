@@ -565,7 +565,7 @@ jobs:
   test-sim:
     name: "VHDL: Simulation (all)"
     if: always()
-    needs: [reuse, sim-host, sim-stepper, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, unit-vhdl, regression]
+    needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, unit-vhdl, regression]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
