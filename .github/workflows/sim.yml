@@ -17,9 +17,92 @@ permissions:
   contents: read
 
 jobs:
+  # Reuses the pass of each simulation: a gate per job (and per leg of a matrix) whose key is the hash of the git
+  # index entries of its inputs (the whole tree but the documentation and the other workflows; a submodule is its
+  # commit, so the RTL of Insper-RISC-V is part of it) plus the digest of the image ci-elf. A gate with a pass of the
+  # same key (artifact ci-pass-<gate>-<key>, uploaded by a job that passed) is skipped, whatever the commit, branch
+  # or event, and a leg with a pass leaves its matrix, so nothing is queued on the self-hosted runners for it. Any
+  # doubt runs the job, and a manual run never reuses. Not reused: `FPGA: Real-Test` (workflow real tests), which
+  # depends on the board, and the manual simulation with the FPGA (workflow sim-fpga).
+  reuse:
+    name: "CI: Reuse"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    env:
+      # A matriz: arquitetura de memoria x base. As variacoes Z rodam DENTRO do job.
+      #   a = ROM e RAM internas, sem caches (topo internal-mem)
+      #   d = ROM e RAM externas atras das caches de instrucoes e de dados (topo de0-cv)
+      # Com a cache de instrucoes o boot ROM executa fence.i para descartar as linhas do programa
+      # anterior: sem Zifencei o nucleo nunca chega ao programa, entao so as variacoes com Zifencei.
+      MATRIX: >-
+        [{"gate":"sim-a-i","arch":"a","base":"i","variations":"none clsm fencei clsm_fencei"},
+        {"gate":"sim-a-e","arch":"a","base":"e","variations":"none clsm fencei clsm_fencei"},
+        {"gate":"sim-d-i","arch":"d","base":"i","variations":"fencei clsm_fencei"},
+        {"gate":"sim-d-e","arch":"d","base":"e","variations":"fencei clsm_fencei"}]
+      UPDATE: >-
+        [{"gate":"update-fast","config":"config.sdram-flash-update.yaml"},
+        {"gate":"update-slow","config":"config.sdram-flash-update-slow.yaml"}]
+      # Everything is an input but the documentation, the legal files and the workflows that do not run these jobs.
+      INPUTS: >-
+        !docs/** !**/*.md !LICENSE !AUTHORS* !CITATION.cff
+        !.github/workflows/real.yml !.github/workflows/sim-fpga.yml !.github/workflows/tree.yml
+        !.github/workflows/lint.yml !.github/workflows/version-bump.yml
+    outputs:
+      gates: ${{ steps.plan.outputs.gates }}
+      matrix: ${{ steps.filter.outputs.matrix }}
+      matrix_count: ${{ steps.filter.outputs.matrix_count }}
+      update: ${{ steps.filter.outputs.update }}
+      update_count: ${{ steps.filter.outputs.update_count }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: One gate per job and per leg
+        id: gates
+        run: |
+          {
+            echo 'gates<<GATES_EOF'
+            for gate in host stepper sdram-flash flash-slow unit-vhdl regression \
+              $(jq -r '.[].gate' <<<"$MATRIX") $(jq -r '.[].gate' <<<"$UPDATE"); do
+              echo "$gate|ci-elf|$INPUTS"
+            done
+            echo 'GATES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Look for a pass of the same inputs
+        id: plan
+        uses: insper-riscv/Infra/.github/actions/ci-plan@main
+        with:
+          gates: ${{ steps.gates.outputs.gates }}
+
+      - name: Keep the legs without a pass
+        id: filter
+        env:
+          GATES: ${{ steps.plan.outputs.gates }}
+        run: |
+          keep() {
+            jq -c --argjson gates "$GATES" \
+              '[.[] | select($gates[.gate].skip != "true") | . + {artifact: $gates[.gate].artifact, key: $gates[.gate].key}]' <<<"$1"
+          }
+          matrix=$(keep "$MATRIX")
+          update=$(keep "$UPDATE")
+          {
+            echo "matrix=$matrix"
+            echo "matrix_count=$(jq length <<<"$matrix")"
+            echo "update=$update"
+            echo "update_count=$(jq length <<<"$update")"
+          } >> "$GITHUB_OUTPUT"
+          jq -r 'to_entries[] | "| \(.key) | \(if .value.skip == "true" then "reused" else "runs" end) |"' <<<"$GATES" \
+            | { echo "| gate | state |"; echo "| :--- | :--- |"; cat; } >> "$GITHUB_STEP_SUMMARY"
+
   # Passos rapidos que nao simulam nada: harness do host, configs das plataformas, mapa de memoria.
   sim-host:
     name: "Python: Unit-Test (host)"
+    needs: reuse
+    if: ${{ fromJSON(needs.reuse.outputs.gates)['host'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 15
     container:
@@ -54,8 +137,22 @@ jobs:
       - name: Check the memory map of the de0-cv platform, with the FLASH behind the caches
         run: riscv-tools --root Insper-RISC-V check-memory-map --platform src/cyclone-v/de0-cv/platform.yaml
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['host'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['host'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
   sim-stepper:
     name: "VHDL: Simulation (stepper-motor)"
+    needs: reuse
+    if: ${{ fromJSON(needs.reuse.outputs.gates)['stepper'].skip != 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     container:
@@ -76,6 +173,18 @@ jobs:
           riscv-tools --config tools/riscv_build/config.stepper-motor.yaml compile --emit hex
           riscv-tools --config tools/riscv_build/config.stepper-motor.yaml sim
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['stepper'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['stepper'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
   # A matriz: arquitetura de memoria x base. As variacoes Z rodam DENTRO do job, em paralelo (xargs -P),
   # cada uma numa copia do checkout (variations/<arq>-<base>-<z>), e o resumo lista cada uma.
   #   a = ROM e RAM internas, sem caches (topo internal-mem)
@@ -84,6 +193,8 @@ jobs:
   # instrucoes) ainda nao tem topo de simulacao que rode os programas deste repositorio: veja o README.
   sim-matrix:
     name: "VHDL: Simulation (${{ matrix.arch }}-${{ matrix.base }})"
+    needs: reuse
+    if: ${{ needs.reuse.outputs.matrix_count != '0' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 120
     container:
@@ -92,13 +203,8 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        include:
-          - {arch: a, base: i, variations: "none clsm fencei clsm_fencei"}
-          - {arch: a, base: e, variations: "none clsm fencei clsm_fencei"}
-          # Com a cache de instrucoes o boot ROM executa fence.i para descartar as linhas do programa
-          # anterior: sem Zifencei o nucleo nunca chega ao programa, entao so as variacoes com Zifencei.
-          - {arch: d, base: i, variations: "fencei clsm_fencei"}
-          - {arch: d, base: e, variations: "fencei clsm_fencei"}
+        # The legs are defined, with their gates, in the job `CI: Reuse`; the ones with a pass are left out.
+        include: ${{ fromJSON(needs.reuse.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -210,6 +316,18 @@ jobs:
           done
           exit $status
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ matrix.key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v7
@@ -229,6 +347,8 @@ jobs:
   # Os programas que usam a SDRAM, na plataforma com a FLASH atras das caches.
   sim-sdram-flash:
     name: "VHDL: Simulation (sdram-flash)"
+    needs: reuse
+    if: ${{ fromJSON(needs.reuse.outputs.gates)['sdram-flash'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 45
     container:
@@ -247,6 +367,18 @@ jobs:
           riscv-tools --config $config compile --emit hex
           riscv-tools --config $config sim --exclude hex-id
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['sdram-flash'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['sdram-flash'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
       - name: Upload waveforms
         if: failure()
         uses: actions/upload-artifact@v7
@@ -258,6 +390,8 @@ jobs:
   # Os mesmos programas com um chip de FLASH lento: nada pode depender da latencia.
   sim-flash-slow:
     name: "VHDL: Simulation (flash-slow)"
+    needs: reuse
+    if: ${{ fromJSON(needs.reuse.outputs.gates)['flash-slow'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 45
     container:
@@ -276,6 +410,18 @@ jobs:
           riscv-tools --config tools/riscv_build/config.sdram-flash-slow.yaml sim \
             --only flash-const,cache-sweep,code-sweep,selfmod-repeat,sdram-copy,sdram-loop
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['flash-slow'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['flash-slow'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
       - name: Upload waveforms
         if: failure()
         uses: actions/upload-artifact@v7
@@ -289,6 +435,8 @@ jobs:
   # Com o chip de FLASH rápido e com o lento: o resultado não pode depender da latência.
   sim-update:
     name: "VHDL: Simulation (update, ${{ matrix.config }})"
+    needs: reuse
+    if: ${{ needs.reuse.outputs.update_count != '0' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 45
     container:
@@ -296,7 +444,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        config: [config.sdram-flash-update.yaml, config.sdram-flash-update-slow.yaml]
+        include: ${{ fromJSON(needs.reuse.outputs.update) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -313,6 +461,18 @@ jobs:
         if: matrix.config == 'config.sdram-flash-update.yaml'
         run: tools/flash_update/make_images.sh --check
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ matrix.key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
       - name: Upload waveforms
         if: failure()
         uses: actions/upload-artifact@v7
@@ -323,6 +483,8 @@ jobs:
 
   unit-vhdl:
     name: "VHDL: Unit-Test"
+    needs: reuse
+    if: ${{ fromJSON(needs.reuse.outputs.gates)['unit-vhdl'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 30
     container:
@@ -337,6 +499,18 @@ jobs:
           uv sync
           uv run python tests/python/runner.py
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['unit-vhdl'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['unit-vhdl'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
       - name: Upload waveforms
         if: failure()
         uses: actions/upload-artifact@v7
@@ -349,7 +523,8 @@ jobs:
   # na main e a pedido (nao atrasa o PR). Um job pulado conta como sucesso no agregador.
   regression:
     name: "VHDL: Simulation (regression)"
-    if: github.event_name != 'pull_request'
+    needs: reuse
+    if: ${{ github.event_name != 'pull_request' && fromJSON(needs.reuse.outputs.gates)['regression'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 120
     container:
@@ -365,6 +540,18 @@ jobs:
       - name: Full regression with the Spike cross-check
         run: make regression
 
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['regression'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['regression'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v7
@@ -378,7 +565,7 @@ jobs:
   test-sim:
     name: "VHDL: Simulation (all)"
     if: always()
-    needs: [sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, unit-vhdl, regression]
+    needs: [reuse, sim-host, sim-stepper, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, unit-vhdl, regression]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
