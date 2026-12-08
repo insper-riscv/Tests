@@ -88,7 +88,7 @@ uv run python -m unittest discover -s tests/host                              # 
 make check-headers                                                            # Cada rv32_platform.h contra o platform.yaml
 ```
 
-O job `tree`, de um workflow à parte, confere a árvore do repositório com `riscv-tools check-tree`.
+O job `Repository: Tree`, de um workflow à parte, confere a árvore do repositório com `riscv-tools check-tree`.
 
 Ao adicionar, renomear ou remover qualquer arquivo versionado, atualize imediatamente:
 - `tools/riscv_build/config.yaml`

@@ -8,9 +8,9 @@ Os workflows do repositório usam runners hospedados pelo GitHub e runners próp
 
 | Workflow | Job | Runner | Contêiner |
 | :--- | :--- | :--- | :--- |
-| `sim.yml` | `sim-host`, `sim-matrix`, `sim-sdram-flash`, `sim-flash-slow`, `sim-update`, `unit-vhdl`, `regression` | `self-hosted` com o rótulo `sim` | `ghcr.io/insper-riscv/ci-elf:latest` |
-| `sim.yml` | `test-sim` (agregador) | `ubuntu-26.04` | nenhum |
-| `tree.yml` | `tree` | `ubuntu-26.04` | nenhum |
+| `sim.yml` | `Python: Unit-Test (host)`, `VHDL: Simulation (<arch>-<base>)`, `VHDL: Simulation (sdram-flash)`, `VHDL: Simulation (flash-slow)`, `VHDL: Simulation (update, <config>)`, `VHDL: Unit-Test`, `VHDL: Simulation (regression)` | `self-hosted` com o rótulo `sim` | `ghcr.io/insper-riscv/ci-elf:latest` |
+| `sim.yml` | `VHDL: Simulation (all)` (agregador) | `ubuntu-26.04` | nenhum |
+| `tree.yml` | `Repository: Tree` | `ubuntu-26.04` | nenhum |
 | `sim-fpga.yml` | todos | como definido no próprio arquivo | como definido no próprio arquivo |
 | `real.yml` | testes na placa | `self-hosted` com o rótulo `quartus` e, em cada job, `DE0-CV` ou `DE2-115` | como definido no próprio arquivo |
 

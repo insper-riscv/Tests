@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   test-sim-fpga:
+    name: "VHDL: Simulation (hardware-top)"
     runs-on: [self-hosted, quartus]
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest

@@ -24,7 +24,7 @@ jobs:
     # Only runs on main (or on demand): needs Quartus and a board on JTAG. One
     # job per kind of board in the matrix; each waits in the queue until a runner
     # with its label is free (a paused runner takes no job).
-    name: real - ${{ matrix.board }}
+    name: "FPGA: Real-Test (${{ matrix.board }})"
     strategy:
       fail-fast: false
       matrix:
