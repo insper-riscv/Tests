@@ -2,55 +2,50 @@
 
 🌐 [Português](../../pt-br/bugs/data-harvard.md) · [English](data-harvard.md)
 
-This document describes how the core accesses the FLASH from the MEM stage, how the boot copies `.data` to the RAM, and what this allows the test programs to do.
+This document describes how the core accesses the FLASH from the MEM stage, how `.data` reaches the RAM before `main`, and what this allows the test programs to do.
 
 ## 1. Core buses
 
-The core (`rv32im_pipeline_core`) is Harvard. The instruction and data buses are physically independent.
+The [Core](https://github.com/insper-riscv/Core) is Harvard. The instruction and data buses are physically independent.
 
 | Bus | Address source | Reaches |
 | :--- | :--- | :--- |
-| `rom_addr` | `pc_fetch` | BOOT_MEMORY and FLASH, for instruction fetch |
-| `ram_addr` | `exmem_alu_out`, that is, the ALU result of any `lw` or `sw` | RAM |
-| second read port of the MEM stage | `exmem_alu_out` | FLASH, only for the `.data` copy at boot |
+| Instruction fetch | The program counter | BOOT_MEMORY and FLASH |
+| Data | The ALU result of a `lw` or `sw` | RAM |
+| Second read port of the MEM stage | The same ALU result, when it falls in the FLASH | FLASH, as data |
 
-Without the second port, no `lw` or `sw` would reach the FLASH, and the standard `.data` mechanism could not work. The bus separation is a choice of this core, and the RISC-V ISA does not require it.
+Without the second port, no `lw` would reach the FLASH, and neither `.data` nor `.rodata` could be read from there. The bus separation is a choice of this core, and the RISC-V ISA does not require it.
 
 The split of the memory into BOOT_MEMORY (fixed bootloader), FLASH (firmware of each test), and RAM (data), with the address map, is described in the [Insper-RISC-V memory documentation](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/memoria.md).
 
-## 2. `.data` copy at boot
+## 2. Copying `.data` before `main`
 
-`crt0.S` copies `.data` from the FLASH to the RAM with a loop of `lw` and `sw`, using the load address `_data_load` and the range `_data_start` to `_data_end` from `link.ld`. Each `lw` from the FLASH goes through the second port of the MEM stage. `.bss` is zeroed by `sw`, without reading the ROM. The placement rule for the small-data sections that enter this range is in the [small data](small-data-section.md) document.
+The BOOT_MEMORY copies nothing. The copy belongs to the picolibc `crt0`, which goes inside the image of each test: it copies `.data` from the FLASH to the RAM with `memcpy` and zeroes `.bss` with `memset`. Each read of the FLASH goes through the second port of the MEM stage. Where the `crt0` and the linker script come from is in the [Insper-RISC-V runtime](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/runtime.md), and the rule of the small data sections is in the [small data](small-data-section.md) document.
 
 ## 3. What this allows a test to do
 
-A plain C initializer at file scope works:
+An ordinary C initializer at file scope works:
 
 ```c
-static volatile unsigned int value = 0xCAFEBABEu;
+static volatile uint32_t value = 0xCAFEBABEu;
 
 int main(void) {
-    if (value != 0xCAFEBABEu) RV32_FAIL();
+    if (value != 0xCAFEBABEu) RV32_FAIL(1);
     RV32_PASS();
 }
 ```
 
-The tests `c/data-init-byte`, `c/data-init-halfword`, `c/data-init-word`, `c/data-init-word-array`, and `c/data-initialization` verify this initialization, each with a different data size or shape.
+The tests `c/data-init-byte`, `c/data-init-halfword`, `c/data-init-word`, `c/data-init-word-array`, and `c/data-initialization` check this initialization, each with a different data size or shape.
 
-## 4. Reading the mailbox over JTAG
+## 4. Reading the verdict over JTAG
 
-The orchestrator reads the program verdict from the mailbox by polling, and each read is a `quartus_stp` call that opens and closes a JTAG and In-System Memory Editor session. A high volume of fast calls is fragile, in the same class as the loss of the JTAG chain between `quartus_sh` and `quartus_pgm`. The `poll_interval_seconds` of the build configuration sets the interval between reads; a larger value reduces the number of sessions opened within the timeout window, trading detection latency for read reliability.
+The program writes the verdict to the `tohost` word of the RAM: 1 is PASS and `(code << 1) | 1` is FAIL. On the board, `riscv-tools run` reads that word over JTAG every `quartus.poll_interval_seconds`, and a program that does not answer within its time is reported as `TIMEOUT/UNKNOWN`. A longer interval opens fewer JTAG sessions, trading detection latency for read reliability.
 
-To tell whether a program hung or was merely not read, the mailbox can be read once, after giving the program time:
+To repeat a single program:
 
 ```bash
-quartus_stp -t write_full.tcl "USB-Blaster [1-4]" "@1: ..." 0 data-init-byte.mif
-quartus_stp -t write_word.tcl "USB-Blaster [1-4]" "@1: ..." 1 4094 1   # go-flag
-sleep 5
-quartus_stp -t read_words.tcl "USB-Blaster [1-4]" "@1: ..." 1 4095 1   # mailbox
+riscv-tools --config tools/riscv_build/config.sdram-flash-regression.yaml run --only data-init-byte
 ```
-
-A mailbox value of `2` is FAIL: the CPU finished and wrote the verdict.
 
 ---
 
