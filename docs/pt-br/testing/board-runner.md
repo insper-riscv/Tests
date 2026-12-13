@@ -10,17 +10,17 @@ Sem `--stages`, o runner roda as etapas da DE0-CV, porque uma sessão trava uma 
 
 | Etapa | Placa | Config | Programas |
 | :--- | :--- | :--- | :--- |
-| `regression` | `de0-cv` | `config.sdram-flash-regression.yaml` | `asm/` e `c/`, menos os três da UART física |
+| `regression` | `de0-cv` | `config.sdram-flash-regression.yaml` | `asm/` e `c/`, menos os quatro da UART física |
 | `sdram` | `de0-cv` | `config.sdram-flash.yaml` | `asm-sdram/` e `c-sdram/` |
 | `irq` | `de0-cv` | `config.sdram-flash-irq.yaml` | `asm-irq/`, ligados ao CLINT real da plataforma em `0xE0000000` |
 | `de0-nano-regression`, `de0-nano-sdram` | `de0-nano` | `config.nano-regression.yaml`, `config.nano-sdram.yaml` | Os de `asm/`, `c/`, `asm-sdram/` e `c-sdram/` que o perfil RV32I com Zicsr e Zifencei comporta |
 | `de10-lite-regression`, `de10-lite-sdram`, `de10-lite-irq` | `de10-lite` | `config.lite-regression.yaml`, `config.lite-sdram.yaml`, `config.lite-irq.yaml` | Os mesmos programas da DE0-CV, no perfil completo |
-| `de2-115` | `de2-115` | `config.de2-115.yaml` | Os programas de `asm/`, `c/`, `asm-sdram/` e `c-sdram/` com a FLASH NOR e a SDRAM de 32 bits |
-| `de2-115-n2` | `de2-115` | `config.de2-115-n2.yaml` | Os programas que cabem na RAM emulada de 128 KiB, sem os da janela de 16 MB da SDRAM |
+| `de2-115` | `de2-115` | `config.de2-115.yaml` | Os programas de `asm-sdram/` e `c-sdram/` com a FLASH NOR e a SDRAM de 32 bits |
+| `de2-115-n2` | `de2-115` | `config.de2-115-n2.yaml` | Os programas de `asm-sdram/` e `c-sdram/` que cabem na RAM emulada de 128 KiB, sem os da janela de 16 MB da SDRAM |
 | `boot`, `boot-seq` | `de0-cv` | `config.boot-de0-cv.yaml`, `config.boot-seq-de0-cv.yaml` | Os programas de boot de `c-boot/` e a sequência de dez testes de `c-boot-seq/`, rodados um por vez ([boot-per-profile.md](boot-per-profile.md)) |
 | `boot-de2-115`, `boot-seq-de2-115` | `de2-115` | `config.boot-de2-115.yaml`, `config.boot-seq-de2-115.yaml` | Os mesmos da DE0-CV, na DE2-115 |
 
-Os programas `uart-echo`, `uart-tx`, `uart-errors` e `uart-stdio` usam os pinos da UART, que as placas não têm ligados. A etapa `regression` também deixa de fora o `trap-misaligned-ldst`: o núcleo da DE0-CV tem Zicclsm, e o acesso desalinhado fora da RAM dá uma causa diferente da do golden. O `hex-id` pausa para uma pessoa ler o display, e por isso o runner dá a ele um timeout de 90 s.
+Os programas `uart-echo`, `uart-tx`, `uart-errors` e `uart-stdio` usam os pinos da UART, que as placas não têm ligados. As etapas `regression`, `de0-nano-regression` e `de10-lite-regression` deixam de fora os três primeiros, e a `regression` também o `uart-stdio` e o `trap-misaligned-ldst`: o núcleo da DE0-CV tem Zicclsm, e o acesso desalinhado fora da RAM dá uma causa diferente da do golden. O `hex-id` pausa para uma pessoa ler o display, e por isso o runner dá a ele um timeout de 90 s.
 
 ## 2. Subcomandos
 
@@ -57,7 +57,7 @@ O `tools/board/board_update.py` conduz os programas que o `riscv-tools run` sozi
 
 | Etapa | Programas | Condução |
 | :--- | :--- | :--- |
-| `update` | `flash-update`, `flash-update-interrupted` e `update-new` | Zera a palavra de sobrevivência da SDRAM e o `tohost`, grava a FLASH inteira pelo carregador JTAG, envia a imagem da banca B pela UART (`flash-image send`) e confere o `stdout` com o `uart_expected.txt`. O `update-new` roda sozinho, gravado na banca B |
+| `update` | `flash-update`, `flash-update-interrupted` e `update-new` | Zera a palavra de sobrevivência da SDRAM e o `tohost`, grava o programa na FLASH, envia a imagem da banca B pela UART (`flash-image send`) e confere o `stdout` com o `uart_expected.txt`. O `update-new` roda sozinho, gravado na banca B |
 | `plic` | `plic-flash` | Roda com o console da UART ligado, que esvazia a fila de transmissão |
 
 ```bash
@@ -67,7 +67,7 @@ RISCV_TOOLS="uv run --project ../Tools riscv-tools" \
 
 O `hpm-reduced` (`config.sdram-flash-hpm-reduced.yaml`) exige o bitstream reduzido, com 4 contadores de 40 bits, e falha no completo. Compila-se com `quartus_sh -t de0-cv_synth.tcl 1 HPM_COUNTERS=4 HPM_WIDTH=40` e roda-se com `riscv-tools --config tools/riscv_build/config.sdram-flash-hpm-reduced.yaml run --skip-reconfigure --skip-recompile`, depois de programar o `.sof` reduzido.
 
-A FLASH da placa é regravada pelo carregador JTAG (`quartus.rom_write_method: jtag_loader`), que reinicia o núcleo a cada programa; a porta de depuração da SDRAM é a instância 3 do Virtual JTAG (`quartus.sdram_debug_instance`).
+Na DE0-CV a FLASH é uma janela da SDRAM e é gravada pela porta de depuração (`quartus.rom_write_method: sdram_debug`), que prende o núcleo durante a escrita, confere o CRC-32 e o solta. Essa porta é a instância 3 do Virtual JTAG (`quartus.sdram_debug_instance`).
 
 ## 6. Outras placas
 

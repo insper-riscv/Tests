@@ -15,8 +15,8 @@ The RV32IM VHDL goes through nine verification levels, from the cheapest and fas
 | 4 | Platform with SDRAM | the core with the SDRAM, the controller, and the chip model | cocotb + GHDL | simulation CI |
 | 5 | Simulated hardware top | the board top with the Intel models of the memories | GHDL + Quartus libraries | manual, on the runner with Quartus |
 | 6 | Synthesis | the VHDL is synthesizable and fits the FPGA with timing | `ghdl --synth`, Quartus | Quartus in the real-hardware CI; `ghdl --synth` manual |
-| 7 | Formal | properties valid for all states | SymbiYosys | manual |
-| 8 | Board | the result on the FPGA, with real delays | BIST over JTAG, `riscv-tools run` | real suite in the real-hardware CI (self-hosted runner); BIST manual |
+| 7 | Formal | properties valid for all states | SymbiYosys | CI of each VHDL repository |
+| 8 | Board | the result on the FPGA, with real delays | `riscv-tools run` | real suite in the real-hardware CI (self-hosted runner) |
 
 Three terms appear throughout the text.
 
@@ -28,7 +28,7 @@ Three terms appear throughout the text.
 
 ## 2. Level 0, static consistency
 
-The memory map (where the boot memory, the FLASH, the RAM, and the reserved words live) is copied by hand in many places: test configuration, linker flags, boot memory, runtime, core VHDL constants, memory IPs, and testbench. The `platform.yaml` of each platform is the source of truth, and `check-memory-map` checks each copy against it, for the `internal-mem` platform and for the `sdram` one. `check-paths` checks that every path listed in the manifest exists.
+The memory map (where the boot memory, the FLASH, the RAM, and the reserved words live) is copied by hand in many places: test configuration, linker flags, boot memory, runtime, core VHDL constants, memory IPs, and testbench. The `platform.yaml` of each platform is the source of truth, and `check-memory-map` checks each copy against it, for the `internal-mem` and `de0-cv` platforms. `check-paths` checks that every path listed in the manifest exists.
 
 | | |
 | :--- | :--- |
@@ -54,10 +54,10 @@ Each VHDL block has a Python (cocotb) testbench that drives the ports directly a
 
 | Repository | Tested blocks |
 | :--- | :--- |
-| Core | register file, ALU, instruction decoder, immediate and RAM extenders, store manager, control unit, M decoding, hazard detection, forwarding, bubble mux, and the pipeline stall with variable-latency memory |
-| Memory | simulation RAM and ROM, the SDRAM system (controller, bridge, and chip model), the self-test (BIST) with and without registers on the pins, the JTAG debug port, and the external bus (interconnect and JTAG UART) |
-| Peripherals | GPIO, TIMER, the operation decoders, MUX4, MUX8, and the tri-state buffer |
-| Insper-RISC-V | the clock generator of the top |
+| Core | register file, ALU, decoders, extenders, control unit, hazard and forwarding units, pipeline stages and registers, and the core with each extension |
+| Memory | RAM and ROM, block memory, the SDRAM system (controller, bridge, and chip model), the self-test (BIST) with and without registers on the pins, the caches, the AXI bridges, the FLASH, and the JTAG debug port |
+| Peripherals | each peripheral (among them GPIO, TIMER, CLINT, PLIC, UART, SPI, I2C, display, and video) |
+| Insper-RISC-V | the platform tops and the external bus (interconnect and JTAG) |
 
 The SDRAM tests run against a chip model that **aborts the simulation** on any violation of timing (tRCD, tRP, tRAS, tRC, tRFC, tWR, tMRD), command order, power-up sequence, mode register, burst overlap, or refresh interval. A defect injected on purpose into the controller (short tRCD, no refresh, ACTIVE too early, read capture too early, 24-bit fill counter) must make some test fail; this confirms that the tests do not pass vacuously.
 
@@ -65,7 +65,7 @@ The SDRAM tests run against a chip model that **aborts the simulation** on any v
 | :--- | :--- |
 | Catches | logic error in a block, handshake protocol, corner case of a state machine |
 | Does not catch | integration error between blocks, or an error that only appears when running a program |
-| Commands | `make test` (all) or `make test TEST=<name>`, in Core, Memory and Peripherals; in this repository, the tests of `tests/python` run through `tests/python/runner.py` |
+| Commands | `make test` (all) or `make test TEST=<name>`, in Core, Memory, Peripherals and Insper-RISC-V; in this repository, the tests of `tests/python` run through `tests/python/runner.py` |
 | Cost | minutes per repository |
 
 ## 5. Level 3, program on the full core
@@ -94,7 +94,7 @@ The full regression runs levels 3 and 4 in one execution, with the cross-check a
 
 ## 6. Level 4, platform with SDRAM
 
-The `sdram` platform uses the 64 MB SDRAM as the only RAM of the core, through the bridge, the arbiter, and the controller, with the chip model of level 2. There are two suites.
+The `de0-cv` platform uses the 64 MB SDRAM of the chip as the FLASH and as the RAM of the core (32 MiB each), behind the caches, through the bridge, the arbiter, and the controller, with the chip model of level 2. There are two suites.
 
 | Suite | Configuration | What runs | Verdict |
 | :--- | :--- | :--- | :--- |
@@ -102,8 +102,6 @@ The `sdram` platform uses the 64 MB SDRAM as the only RAM of the core, through t
 | SDRAM programs | `config.sdram-flash.yaml` | programs that use the SDRAM on purpose (byte access, copy, loop, memory test, multiplication and division with operands in the SDRAM, refresh) | each program checks itself and signals PASS or FAIL |
 
 At the end of a passing program, the testbench compares the golden with the **contents of the chip model**, not with the writes seen on the bus. A word that never reached the chip, or reached the wrong address, is caught.
-
-The ratio between the SDRAM cycles and the internal RAM cycles, measured on the same programs, sizes a data L1 cache.
 
 | | |
 | :--- | :--- |
@@ -134,7 +132,7 @@ Two independent checkers answer different questions.
 
 `ghdl --synth` is more permissive than the VHDL-2008 subset that Quartus accepts, so passing it does not guarantee that Quartus accepts the code. It serves as a fast, license-free check, and as the first step of the formal verification of level 7.
 
-The Quartus timing is checked on the slow model at 85 °C, with the chip times from the SDRAM datasheet (ISSI IS42/45S16320D, grade -7). A negative margin on any path fails the design. The paths checked on the `sdram` platform are the following.
+The Quartus timing is checked on the slow model at 85 °C, with the chip times from the SDRAM datasheet (ISSI IS42/45S16320D, grade -7). A negative margin on any path means the design does not close timing. The paths checked on the `de0-cv` platform are the following.
 
 | Path | Domain |
 | :--- | :--- |
@@ -151,34 +149,18 @@ The Quartus timing is checked on the slow model at 85 °C, with the chip times f
 
 ## 9. Level 7, formal verification
 
-SymbiYosys proves properties for **all** possible states, not only for those that a testbench exercises. The VHDL is converted to Verilog by `ghdl --synth`, and the properties live in SystemVerilog around the netlist. The environment is described by assumptions: a master only changes the toggle after seeing the response and holds the buses until then, and the controller responds within 4 clocks.
-
-The verified block is the arbiter that shares the SDRAM controller between the core and the debug port.
-
-| Property | Kind of proof |
-| :--- | :--- |
-| there are never two requests to the controller at the same time, and the buses stay stable while it is pending | induction, with no depth limit |
-| each grant carries the word of a master that was waiting | induction |
-| each request gets a single response, with the right toggle, and the data read is the one returned by the controller | induction |
-| a request is answered within 14 clocks at most, with the controller answering within 4 | verification up to depth 45; 13 clocks are not enough |
-
-A defect injected into the arbiter (read data swapped between the masters, or a response without waiting for the controller) is caught by the properties. Two changes to the priority rule between the masters are not caught, because the toggle protocol already prevents starvation: a master only repeats the request after seeing the response, and in that interval the arbiter serves the other.
+SymbiYosys proves properties for **all** possible states, not only for those that a testbench exercises. The VHDL is converted to Verilog by `ghdl --synth`, and the properties live in SystemVerilog around the netlist, with the environment described by assumptions. Each VHDL repository has its own proofs, for example that of the SDRAM arbiter in Memory, described in the [formal documentation of Memory](https://github.com/insper-riscv/Memory/blob/main/docs/en/formal/formal.md).
 
 | | |
 | :--- | :--- |
 | Catches | protocol violation in some rare state that no simulated test reaches |
-| Does not catch | everything outside the model, that is, a single reset at the start, a controller with bounded response, and clocks treated as one |
-| Command | `sby -f <file>.sby` |
-| Cost | seconds per proof in this block |
+| Does not catch | everything the assumptions of the environment leave out of the model |
+| Command | `make formal`, in Core, Memory, Peripherals and Insper-RISC-V |
+| Cost | grows with the number of proofs of the repository |
 
 ## 10. Level 8, board
 
-Two tests on the FPGA, with real pin delays, clock phase, and timing.
-
-| Test | Programmed design | What runs |
-| :--- | :--- | :--- |
-| SDRAM self-test (BIST) | `sdram-bringup`, without the core | four modes over JTAG: fast with byte masks, patterns, sweep of the whole chip, and random addresses; the criterion is zero wrong words |
-| Real suite | `core_fpga_sdram`, with the core | `riscv-tools run`: loads each program through the JTAG debug port and reads the result back, checking the goldens |
+The real suite runs on the FPGA, with real pin delays, clock phase, and timing. `riscv-tools run` loads each program over JTAG, reads the verdict back, and checks the goldens; the board runner is described in [board-runner.md](board-runner.md).
 
 The real suite measures correctness, not cycles. The time of each program is dominated by loading and reading over JTAG, and the cost in cycles comes from level 4.
 
@@ -186,7 +168,7 @@ The real suite measures correctness, not cycles. The time of each program is dom
 | :--- | :--- |
 | Catches | what only the hardware shows, such as pin delay, clock phase, read capture, and the JTAG chain |
 | Does not catch | variation between boards, temperatures, and lots, which requires repeating under other conditions |
-| Commands | `quartus_stp -t jtag/sdram_bist.tcl <mode>` and `riscv-tools --config <config> run` |
+| Command | `riscv-tools --config <config> run` |
 | Cost | minutes per run, plus the Quartus compilation |
 
 ## 11. Which level catches which error
@@ -203,7 +185,7 @@ The real suite measures correctness, not cycles. The time of each program is dom
 | protocol violation in a state that no test reaches | 7 |
 | pin delay and clock phase | 8 |
 
-The SDRAM read capture is a class of level 8. The simulation model with registers on the pins assumes one more cycle between the pin and the register than the hardware has, and no level from 0 to 7 shows the difference; only the self-test on the board reports the wrongly read words.
+The SDRAM read capture is a class of level 8. The simulation model with registers on the pins assumes one more cycle between the pin and the register than the hardware has, and no level from 0 to 7 shows the difference.
 
 ---
 
