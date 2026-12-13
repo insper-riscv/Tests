@@ -11,7 +11,7 @@
 // first three events moved. The counts themselves depend on the memory behind the core.
 #include "rv32_platform.h"
 
-    .equ BRANCH_PENALTY, 2
+    .equ BRANCH_PENALTY, 3
 
     .section .text
     .globl main
