@@ -23,7 +23,7 @@ Real-hardware and simulation test suite of the `RV32IM` RISC-V core, driven by t
 
 ## 2. Prerequisites
 
-Real-hardware tests require a workstation with Quartus, a self-hosted GitHub Actions runner, and the RISC-V and Spike toolchains configured, as described in the [Infra](https://github.com/insper-riscv/Infra) repository. The simulation suite (`sim`) requires only GHDL and the `sim` extra of `riscv-tools`.
+Real-hardware tests require a workstation with Quartus, Docker, `uv`, the board on JTAG, and a self-hosted GitHub Actions runner; the RISC-V GCC comes from the `ci-elf` image of the [Infra](https://github.com/insper-riscv/Infra) repository. The simulation runs inside the `ci-elf` or `dev_tools` images, which carry the RISC-V GCC with picolibc, Spike, GHDL, and `riscv-tools`.
 
 ## 3. Repository Structure
 
@@ -32,7 +32,9 @@ Real-hardware tests require a workstation with Quartus, a self-hosted GitHub Act
 | `asm/`, `c/` | The 132 common tests of the suite (91 in assembly and 41 in C), one `<name>/src.S` or `<name>/src.c` per folder |
 | `c-stepper/` | The `stepper-motor` and `stepper-uart` programs, exclusive to the `internal-mem` motor GPIO and run with `config.stepper-motor.yaml` |
 | `asm-hpm-reduced/` | The `hpm-reduced` program, which expects the core with 4 event counters of 40 bits and so lives apart from `asm/` (which runs on the full profile); it runs with `config.hpm-reduced.yaml` |
-| `c-sdram/` | Programs that use the SDRAM of the `sdram` platform, one `<name>/src.c` per folder; each one checks itself and signals PASS or FAIL |
+| `c-sdram/`, `asm-sdram/` | C and assembly programs that use the SDRAM and the FLASH behind the caches (`de0-cv` platform), one `<name>/src.c` or `<name>/src.S` per folder |
+| `asm-irq/` | Interrupt and access fault programs ([interrupt-programs.md](docs/en/testing/interrupt-programs.md)) |
+| `asm-plic/`, `asm-plic-de0-cv/` | External interrupt programs through the PLIC, on the `modular` platform and on the `de0-cv` simulation |
 | `c-sdram-update/` | The FLASH program update programs, `flash-update` (complete update of bank B) and `flash-update-interrupted` (the header of bank B is not written, the system returns to bank A); each receives the image of `uart_input.txt` over the UART and runs with `config.sdram-flash-update.yaml` (fast chip) and `config.sdram-flash-update-slow.yaml` (slow chip) |
 | `c-sdram-bank-b/` | The bank B program that the update tests send (`update-new`), linked from bank B and packed as version 2; `make flash-update-images` rebuilds it and writes the `uart_input.txt` of the tests |
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | The boot programs per profile: the state the BOOT leaves at `main` and the wait between tests (`c-boot/`), C++ on top of the `crt0` (`cxx-boot/`) and the programs that pass, fail and hang on purpose, for the board sequence (`c-boot-seq/`); they run in simulation, on the DE0-CV and on the DE2-115 ([boot-per-profile.md](docs/en/testing/boot-per-profile.md)) |
@@ -44,27 +46,29 @@ Real-hardware tests require a workstation with Quartus, a self-hosted GitHub Act
 | `tools/headers/` | `check_platform_headers.py`, which checks each `include-<board>/rv32_platform.h` against the `platform.yaml` of the platform (`make check-headers`) |
 | `tests/host/` | Unit tests of the physical UART harness, the board runner, the regression and the header check, with no board needed |
 | `tests/python/` | Remaining per-entity tests in `tests.json`: raw instruction sequences, all marked `skip`, and `irq-programs`, which runs the interrupt programs on the core ([documentation](tests/python/README.en.md)) |
-| `.github/workflows/` | `real.yml` (real hardware), `sim.yml` (simulation), `sim-fpga.yml` (hardware-top simulation), and `tree.yml` (repository tree, with `riscv-tools check-tree`) |
+| `.github/workflows/` | `real.yml` (real hardware), `sim.yml` (simulation), `sim-fpga.yml` (hardware-top simulation), `tree.yml` (repository tree, with `riscv-tools check-tree`), `lint.yml` (Markdown and Bash guides), and `version-bump.yml` (project version) |
 | `docs/` | Hardware and test references in `docs/en/bugs/` and `docs/en/testing/`; the memory architecture, boot, runtime, and board programming are in the `docs/` of the `Insper-RISC-V` submodule |
 
 ## 4. Quick Start
+
+The host tests and the UART harness import `riscv-tools`, which the `uv` environment of this repository does not install. On the host they run with the environment of a [Tools](https://github.com/insper-riscv/Tools) clone next to it (`--project ../Tools`), and in the `ci-*` and `dev_tools` images, with `/opt/riscv-tools/riscv-tools/bin/python`.
 
 ```bash
 riscv-tools --config tools/riscv_build/config.yaml generate-header
 riscv-tools --config tools/riscv_build/config.yaml compile --emit mif   # real hardware
 riscv-tools --config tools/riscv_build/config.yaml compile --emit hex   # simulation
-uv run python -m unittest discover -s tests/host -v                     # UART harness, no board
+uv run --project ../Tools python -m unittest discover -s tests/host -v   # UART harness, no board
 riscv-tools --config tools/riscv_build/config.yaml sim                  # includes all four UART tests
 
 # real hardware: one synthesis, dedicated physical UART, then tohost/JTAG
 riscv-tools --config tools/riscv_build/config.yaml program build/real/uart-echo.mif
-uv run python tools/riscv_build/uart_hardware_test.py --skip-program
+uv run --project ../Tools python tools/riscv_build/uart_hardware_test.py --skip-program
 riscv-tools --config tools/riscv_build/config.yaml run \
   --exclude uart-echo,uart-tx,uart-errors,uart-stdio --skip-reconfigure
 riscv-tools --root Insper-RISC-V check-memory-map --platform src/simulation/internal-mem/platform.yaml   # memory map (in the platform)
 ```
 
-The `uart-tx`, `uart-echo`, `uart-errors`, and `uart-stdio` programs run in the simulation of the `internal-mem` platform and on the board because they use the serial pins of the hardware top. `uart-stdio` integrates picolibc `printf` and `scanf` with the TX/RX queues. In the simulations of the `sdram` and `sdram-flash` platforms, whose tops only have the UART over JTAG, they are left out with `--exclude uart-echo,uart-tx,uart-errors,uart-stdio`.
+The `uart-tx`, `uart-echo`, `uart-errors`, and `uart-stdio` programs run in the simulation of the `internal-mem` platform and on the board because they use the serial pins of the hardware top. `uart-stdio` integrates picolibc `printf` and `scanf` with the TX/RX queues. In the simulation of the `de0-cv` platform, whose top only has the UART over JTAG, they are left out with `--exclude uart-echo,uart-tx,uart-errors,uart-stdio`.
 
 The `stepper-motor` and `stepper-uart` programs use the four-bit GPIO of the `internal-mem` platform and run with `config.stepper-motor.yaml`. The former automatically performs 1024 half steps in each direction. The latter waits for `d` or `e` through `scanf`, performs 1024 half steps in the selected direction, and replies over the UART through `printf`. Simulation injects a command into RX and checks both the TX response and the pin sequence. The JP2-to-ULN2003 wiring is in the motor documentation linked above.
 

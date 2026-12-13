@@ -4,7 +4,7 @@
 
 ## 1. Uso
 
-`make regression` roda, a partir da raiz do repositório e dentro da imagem `ghcr.io/insper-riscv/ci-elf`, todos os programas de `asm/`, `c/`, `asm-sdram/` e `c-sdram/` em cada plataforma do plano, confere o resultado no Spike e escreve um relatório único. O alvo `make regression-no-spike` pula o Spike.
+`make regression` roda, a partir da raiz do repositório e dentro da imagem `ghcr.io/insper-riscv/ci-elf`, os programas de cada etapa do plano (`asm/` e `c/`, `asm-sdram/` e `c-sdram/`, e os de atualização de `c-sdram-update/`), confere o resultado no Spike e escreve um relatório único. O alvo `make regression-no-spike` pula o Spike.
 
 | Saída | Conteúdo |
 | :--- | :--- |

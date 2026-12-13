@@ -3,7 +3,7 @@ message: "Se você usar este software, cite-o com os metadados abaixo. / If you 
 type: software
 title: "Testes: suíte de testes de hardware real e simulação do RV32IM"
 abstract: >-
-  Suíte de 89 programas de teste (assembly e C) do núcleo RISC-V RV32IM,
+  Suíte de programas de teste (assembly e C) do núcleo RISC-V RV32IM,
   executada em hardware real por JTAG ou em simulação cocotb/GHDL.
   Desenvolvido no Capstone do Insper, financiado pelo CTI Renato Archer.
 authors:
@@ -16,8 +16,8 @@ authors:
   - family-names: Cruz
     given-names: Artur
     alias: arturacruz
-repository-code: "https://github.com/insper-riscv/Testes"
-url: "https://github.com/insper-riscv/Testes"
+repository-code: "https://github.com/insper-riscv/Tests"
+url: "https://github.com/insper-riscv/Tests"
 license: Apache-2.0
 keywords:
   - RISC-V
