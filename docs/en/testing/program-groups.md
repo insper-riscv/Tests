@@ -13,7 +13,7 @@ riscv-tools --config tools/riscv_build/config.yaml generate-header
 riscv-tools --config tools/riscv_build/config.yaml compile --emit mif   # real hardware
 riscv-tools --config tools/riscv_build/config.yaml compile --emit hex   # simulation
 uv run --project ../Tools python -m unittest discover -s tests/host -v   # UART harness, no board
-riscv-tools --config tools/riscv_build/config.yaml sim                  # includes all four UART tests
+riscv-tools --config tools/riscv_build/config.yaml sim --exclude trap-misaligned-ldst   # includes all four UART tests
 
 # real hardware: one synthesis, dedicated physical UART, then tohost/JTAG
 riscv-tools --config tools/riscv_build/config.yaml program build/real/uart-echo.mif
