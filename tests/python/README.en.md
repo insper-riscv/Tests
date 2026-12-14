@@ -4,7 +4,7 @@
 
 ## 1. Scope
 
-The per-entity tests of the core (ALU, register file, control, hazard and forwarding units, extenders, store manager, bubble mux, instruction decoder) moved to [Core](https://github.com/insper-riscv/Core), the memory model tests to [Memory](https://github.com/insper-riscv/Memory) and the clock generator test to [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V), with their history. What stays here needs the simulation top of the platform: the whole-core instruction tests (`unittests/instructions`), all marked `skip`, and the interrupt programs (`unittests/irq`, entry `irq-programs`), which run.
+The per-entity tests of the core (ALU, register file, control, hazard and forwarding units, extenders, store manager, bubble mux, instruction decoder) live in [Core](https://github.com/insper-riscv/Core), the memory model tests in [Memory](https://github.com/insper-riscv/Memory) and the clock generator test in [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V). What stays here needs the simulation top of the platform: the whole-core instruction tests (`unittests/instructions`), all marked `skip`, and the interrupt programs (`unittests/irq`, entry `irq-programs`), which run.
 
 The paths in `tests.json` are relative to the root of this repository: `Insper-RISC-V/Core/...` for the core, `Insper-RISC-V/Memory/...` for the memories and `Insper-RISC-V/src/...` for the simulation top. The testbenches are cocotb modules that elaborate a few `.vhd` sources per test and drive the ports from Python, without the compiler, the linker or the `config.yaml` of `riscv-tools`.
 
@@ -60,7 +60,7 @@ Each entry of `tests.json` is a test name, used as the command-line argument, ma
    @cocotb.test()
    async def test_basic(dut):
        dut.my_input.value = 1
-       await Timer(1, units="ns")
+       await Timer(1, unit="ns")
        assert int(dut.my_output.value) == 1
    ```
 
