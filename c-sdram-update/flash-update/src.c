@@ -15,7 +15,7 @@
 // nova, então o que encerra o teste é a banca B escrevendo o seu tohost: update-new imprime a linha do
 // uart_expected.txt. Se a memória de boot rodar a banca A de novo, a palavra sobrevivente avisa e o teste falha.
 //
-// O controlador da FLASH só existe no topo de simulação com HAS_FLASH_CONTROLLER (config.sdram-flash-update*.yaml).
+// O controlador da FLASH só existe no topo de simulação com SOC_FLASH_CTRL (config.sdram-flash-update*.yaml).
 
 // Capacidade, em bytes, do buffer que recebe a imagem da banca B.
 static constexpr uint32_t IMAGE_CAPACITY = 4096u;

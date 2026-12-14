@@ -1,7 +1,7 @@
 """Programas de interrupção de asm-irq/ rodando no núcleo, em simulação.
 
 Cada programa é montado com a toolchain RISC-V, carregado como imagem
-da memória de instruções e executado no `core` com `has_interrupts`.
+da memória de instruções e executado no `core` com `priv_m_interrupts`.
 Um modelo do CLINT (msip, mtimecmp e mtime, no leiaute da SiFive) ocupa
 uma região da faixa da RAM interna e acende as linhas `MSIP` e `MTIP`.
 O programa se confere sozinho: grava em `tohost` o valor 1 se passou ou
