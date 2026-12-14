@@ -22,7 +22,7 @@ The programs in `asm-irq/` verify the interrupt entry of the `Core` with real ex
 | `access-fetch-fault` | Instruction access fault (cause 1): a fetch from an empty window and from a region without memory traps with `mepc` and `mtval` at the fetch address, before decoding |
 | `time-follows-mtime` | The `time` CSR is the shadow of the CLINT `mtime`: a write to `mtime` changes `time` and `timeh`, and a write to `time` itself is illegal |
 
-The `irq-lcofi` and `irq-lcofi-priority` programs need the `core` with `has_zihpm` and `has_sscofpmf`, and `tests/python` runs them that way.
+The `irq-lcofi` and `irq-lcofi-priority` programs need the `core` with `ISA_ZIHPM` and `ISA_SSCOFPMF`, and `tests/python` runs them that way.
 
 ## 2. CLINT model
 

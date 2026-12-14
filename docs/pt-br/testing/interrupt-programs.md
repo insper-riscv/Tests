@@ -22,7 +22,7 @@ Os programas de `asm-irq/` verificam a tomada de interrupção do `Core` com có
 | `access-fetch-fault` | Falha de acesso de instrução (causa 1): a busca numa janela vazia e numa região sem memória trapa com `mepc` e `mtval` no endereço da busca, antes da decodificação |
 | `time-follows-mtime` | O CSR `time` é o sombreamento do `mtime` do CLINT: uma escrita no `mtime` muda `time` e `timeh`, e a escrita no próprio `time` é ilegal |
 
-O programa `irq-lcofi` e o `irq-lcofi-priority` exigem o `core` com `has_zihpm` e `has_sscofpmf`, e o `tests/python` os roda assim.
+O programa `irq-lcofi` e o `irq-lcofi-priority` exigem o `core` com `ISA_ZIHPM` e `ISA_SSCOFPMF`, e o `tests/python` os roda assim.
 
 ## 2. Modelo do CLINT
 
