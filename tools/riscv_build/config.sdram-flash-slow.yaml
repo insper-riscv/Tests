@@ -1,4 +1,4 @@
-# The programs that use the SDRAM, on the platform with the FLASH behind the caches, with a slow
+# The programs that use the SDRAM, on the platform with the instruction memory behind the caches, with a slow
 # FLASH chip: every program must give the same result at any latency of the chip.
 extends: config.sdram-flash.yaml
 

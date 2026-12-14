@@ -4,7 +4,7 @@
 // Misaligned accesses outside the main memory trap (mcause 4 and 6, mtval = the effective
 // address): loads from the BOOT_MEMORY (lw at offset 1, lh and lhu at 3) and stores to the
 // peripheral window (sw at 2, sh at 3). The load does not write rd and the store does not reach
-// the bus. The same accesses to the RAM run in two steps instead (see misaligned-crossing).
+// the bus. The same accesses to the data memory run in two steps instead (see misaligned-crossing).
 #include "rv32_platform.h"
 
     .section .text
@@ -39,7 +39,7 @@ site_sw:
     la   x24, site_sh
 site_sh:
     sh   x15, 3(x26)
-    lw   x9, 0(x14)               # the RAM word is untouched
+    lw   x9, 0(x14)               # the data memory word is untouched
     lh   x16, 2(x14)              # aligned accesses still work
     lb   x17, 1(x14)
     sw   x0, 4(x14)

@@ -14,11 +14,11 @@ struct stdout_buffer {
     volatile char data[1024];
 };
 
-// Endereço do buffer de stdout no topo da RAM. Fica como macro porque o ponteiro para um endereço fixo
+// Endereço do buffer de stdout no topo da memória de dados. Fica como macro porque o ponteiro para um endereço fixo
 // não pode ser constexpr (ISO/IEC 9899:2024, 6.7.2: só o ponteiro nulo).
 #define STDOUT_BUFFER ((const struct stdout_buffer *)RV32_STDOUT_BASE)
 
-// printf, puts e putchar escrevem no buffer de stdout na RAM (veja platform/stdio.c). Só texto: as
+// printf, puts e putchar escrevem no buffer de stdout na memória de dados (veja platform/stdio.c). Só texto: as
 // conversões de inteiro estão em stdout-printf-int.
 int main(void) {
     const struct stdout_buffer *out = STDOUT_BUFFER;

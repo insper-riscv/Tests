@@ -11,7 +11,7 @@
 // versão 2 e escreve a imagem no uart_input.txt dos testes de atualização. Ele confere que roda da banca B,
 // zera a palavra sobrevivente que os programas de atualização deixam, imprime uma linha e passa.
 
-// Palavra da RAM que sobrevive ao reinício e marca a atualização em andamento. Fica como macro porque um
+// Palavra da memória de dados que sobrevive ao reinício e marca a atualização em andamento. Fica como macro porque um
 // ponteiro para endereço fixo não pode ser constexpr (ISO/IEC 9899:2024, 6.7.2: só o ponteiro nulo).
 #define SURVIVOR ((volatile uint32_t *)(RV32_RAM_BASE + 0x03000000u))
 

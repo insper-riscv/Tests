@@ -5,10 +5,10 @@
 #include "rv32_platform.h"
 #include "rv32_test.h"
 
-// Constantes lidas da FLASH, que é um chip atrás das caches: leituras alinhadas e desalinhadas de uma tabela na
-// FLASH, uma segunda passada depois que o tráfego da SDRAM despejou as linhas, e uma escrita na FLASH, que o núcleo
-// recusa com uma falha de acesso de escrita (mcause 7) e que o chip nunca vê (a tabela deve manter o valor, esteja
-// ou não a sua linha na cache).
+// Constantes lidas da memória de instruções, um chip de FLASH atrás das caches: leituras alinhadas e
+// desalinhadas de uma tabela nela, uma segunda passada depois que o tráfego da SDRAM despejou as linhas, e uma
+// escrita nela, que o núcleo recusa com uma falha de acesso de escrita (mcause 7) e que o chip nunca vê
+// (a tabela deve manter o valor, esteja ou não a sua linha na cache).
 //
 // Duas operações aqui não têm definição na norma, e o teste existe justamente para medi-las no hardware, então
 // cada uma é feita por uma instrução explícita em __asm__ volatile, fora da máquina abstrata, em vez de por
@@ -16,11 +16,11 @@
 //   1. o acesso desalinhado a uma palavra (ISO/IEC 9899:2024, 6.3.3.3 não define o ponteiro desalinhado), que
 //      mede a extensão Zicclsm: lw_misaligned executa uma instrução lw num endereço que não é múltiplo de 4;
 //   2. a escrita num objeto definido const (6.7.4.1 a torna indefinida em C), que mede o núcleo: sw_flash
-//      executa uma instrução sw sobre a FLASH, que o núcleo recusa com a falha de acesso, de modo que o objeto
+//      executa uma instrução sw sobre a memória de instruções, que o núcleo recusa com a falha de acesso, de modo que o objeto
 //      const nunca muda de fato. As leituras de conferência passam por ponteiro volatile, para que o compilador
 //      não as troque pela constante.
 
-// Tabela de 64 palavras guardada na FLASH (.rodata).
+// Tabela de 64 palavras guardada na memória de instruções (.rodata).
 static const uint32_t table[64] = {
     0x00000000u, 0x11111111u, 0x22222222u, 0x33333333u, 0x44444444u, 0x55555555u, 0x66666666u, 0x77777777u,
     0x88888888u, 0x99999999u, 0xAAAAAAAAu, 0xBBBBBBBBu, 0xCCCCCCCCu, 0xDDDDDDDDu, 0xEEEEEEEEu, 0xFFFFFFFFu,
@@ -39,12 +39,12 @@ static inline uint32_t lw_misaligned(uintptr_t address) {
     return value;
 }
 
-// Escreve uma palavra num endereço da FLASH com a instrução sw; o núcleo recusa a escrita com a falha de acesso.
+// Escreve uma palavra num endereço da memória de instruções com a instrução sw; o núcleo recusa a escrita com a falha de acesso.
 static inline void sw_flash(uintptr_t address, uint32_t value) {
     __asm__ volatile("sw %1, 0(%0)" : : "r"(address), "r"(value) : "memory");
 }
 
-// Lê uma palavra alinhada da FLASH por um ponteiro volatile, sempre do chip ou da cache.
+// Lê uma palavra alinhada da memória de instruções por um ponteiro volatile, sempre do chip ou da cache.
 static inline uint32_t read_flash(uintptr_t address) {
     return *(const volatile uint32_t *)address;
 }
@@ -88,7 +88,7 @@ int main(void) {
     if (checksum() != first) RV32_FAIL(1);
     if (checksum_bytes() != first_bytes) RV32_FAIL(2);
 
-    // leituras desalinhadas atravessando duas palavras da FLASH (Zicclsm)
+    // leituras desalinhadas atravessando duas palavras da memória de instruções (Zicclsm)
     const volatile unsigned char *p = (const volatile unsigned char *)table;
     for (uint32_t i = 1; i < 4; i++) {
         uint32_t want = (uint32_t)p[4 + i] | (uint32_t)p[5 + i] << 8 |
@@ -104,7 +104,7 @@ int main(void) {
     if (sum != 4096u * 4095u / 2u) RV32_FAIL(4);
     if (checksum() != first) RV32_FAIL(5);
 
-    // uma escrita na FLASH é recusada com a falha de acesso e não muda nada, numa linha que está na cache e
+    // uma escrita na memória de instruções é recusada com a falha de acesso e não muda nada, numa linha que está na cache e
     // numa que não está
     __asm__ volatile("csrw mtvec, %0" : : "r"((uintptr_t)&store_fault_handler));
     const uintptr_t flash = (uintptr_t)&table[3];

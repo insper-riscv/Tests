@@ -1,15 +1,15 @@
 /* O mapa de memória da DE2-115 no nível N2, como números simples que um programa em assembly usa tanto quanto
- * um em C. A RAM é emulada em blocos da FPGA. Deve coincidir com o platform.yaml da plataforma, que o `check-memory-map`
- * verifica.
+ * um em C. A memória de dados é emulada em blocos da FPGA. Deve coincidir com o platform.yaml da plataforma, que o
+ * `check-memory-map` verifica.
  *
  * Os números ficam em #define (e não em constexpr ou enum) porque o assembly (.S) inclui este arquivo e só o
  * pré-processador os enxerga (ISO/IEC 9899:2024, 6.10); o C de 6.7.2 não é visível ao montador. */
 #ifndef RV32_PLATFORM_H
 #define RV32_PLATFORM_H
 
-#define RV32_RAM_BASE    0x40000000   /* primeiro byte da RAM (emulada) */
-#define RV32_RAM_END     0x40020000   /* um após o último byte da RAM */
-#define RV32_STDOUT_BASE 0x4001FBE0   /* o buffer de stdout, no topo da RAM */
+#define RV32_RAM_BASE    0x40000000   /* primeiro byte da memória de dados (emulada) */
+#define RV32_RAM_END     0x40020000   /* um após o último byte da memória de dados */
+#define RV32_STDOUT_BASE 0x4001FBE0   /* o buffer de stdout, no topo da memória de dados */
 
 #define RV32_TOHOST      0x4001FFE8   /* tohost do HTIF, 8 bytes; o fromhost fica 8 bytes acima */
 

@@ -4,7 +4,7 @@
 // czero.eqz and czero.nez of the Zicond extension (chapter 10 of the unprivileged manual) on the
 // edge cases: rs2 zero and nonzero (including only the top bit and only the bottom bit), rs1 and
 // rd in the same register, rd = x0, rs1 = x0, rs1 and rs2 in the same register, and the forwarding
-// of rs2 and of the result into the next instruction. Each result goes to a word of the RAM.
+// of rs2 and of the result into the next instruction. Each result goes to a word of the data memory.
 #include "rv32_platform.h"
 
     .section .text

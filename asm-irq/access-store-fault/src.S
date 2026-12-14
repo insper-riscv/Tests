@@ -1,9 +1,9 @@
 // RV32_EXT: M,Zicsr
 // RV32_TEST_KIND: unit
 //
-// Falha de acesso de store (causa 7): um store na ROM (BOOT_MEMORY ou FLASH, só de leitura), numa região sem
+// Falha de acesso de store (causa 7): um store na memória só de leitura (BOOT_MEMORY ou a de instruções), numa região sem
 // memória do mapa e numa janela vazia do barramento de periféricos trapa com mepc no store e mtval no endereço,
-// e não escreve (a ROM e a RAM seguem intactas). Um store em RAM válida continua funcionando.
+// e não escreve (as memórias ficam intactas). Um store válido na de dados continua funcionando.
 #include "rv32_platform.h"
 
     .section .text
@@ -18,7 +18,7 @@ main:
     li   t1, 0x5A5A5A5A
     li   s3, RV32_ROM_ADDR
 site_rom:
-    sw   t1, 0(s3)                # store em ROM
+    sw   t1, 0(s3)                # store na memória só de leitura
     li   s4, RV32_HOLE_ADDR
 site_hole:
     sw   t1, 0(s4)                # store em região sem memória
@@ -27,7 +27,7 @@ site_slot:
     sb   t1, 0(s5)                # store numa janela de periférico vazia (byte)
     addi s6, s0, 0x80
 site_ok:
-    sw   t1, 0(s6)                # store em RAM válida: não trapa
+    sw   t1, 0(s6)                # store válido na memória de dados: não trapa
     lw   t2, 0(s6)
     bne  t1, t2, fail1
     lw   t0, 0(s0)

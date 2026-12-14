@@ -2,8 +2,8 @@
 // RV32_TEST_KIND: unit
 //
 // Falha de acesso de load (causa 5): um load numa região sem memória do mapa e numa janela vazia do barramento de
-// periféricos trapa com mepc no load e mtval no endereço, e não escreve o registrador destino. A leitura da ROM e
-// da RAM continua legal, e um load desalinhado fora do mapa dá a falha de acesso e não o desalinhamento.
+// periféricos trapa com mepc no load e mtval no endereço, e não escreve o registrador destino. A leitura da memória de
+// instruções e da de dados continua legal, e um load desalinhado fora do mapa dá a falha de acesso e não o desalinhamento.
 #include "rv32_platform.h"
 
     .section .text
@@ -28,11 +28,11 @@ site_slot:
 site_mis:
     lw   a3, 1(s3)                # desalinhado fora do mapa: falha de acesso, não a causa 4
 site_rom:
-    lw   t1, 0(s5)                # a ROM aceita leitura
+    lw   t1, 0(s5)                # a memória de instruções aceita leitura
     addi s6, s0, 0x80
     sw   s6, 0(s6)
 site_ok:
-    lw   t2, 0(s6)                # a RAM também
+    lw   t2, 0(s6)                # a de dados também
     bne  t2, s6, fail1
     li   t2, 0x11111111
     bne  a1, t2, fail2            # o destino não foi escrito

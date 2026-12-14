@@ -39,7 +39,7 @@ LIBSTDCXX_MISSING = "libstdc++"
 # O limite de um instante, para o runner montar a BOOT quando só ela interessa (--no-sim).
 NO_SIM_TIMEOUT_CYCLES = 1_000
 
-# As memórias dentro do chip (arquitetura A) e a ROM e a RAM atrás das caches (arquitetura D).
+# As memórias dentro do chip (arquitetura A) e as memórias de instruções e de dados atrás das caches (arquitetura D).
 MEMORY_INTERNAL = "rom=int,ram=int,icache=off,dcache=off"
 MEMORY_CACHES = "rom=ext,ram=ext,icache=on,dcache=on"
 

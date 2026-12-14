@@ -14,7 +14,7 @@
     .section .text
     .globl main
 
-    # RAM starts at 0x00008000 now (Harvard modificado).
+    # Data memory starts at 0x00008000 now (Harvard modificado).
     .equ RESULTS_BASE, RV32_RAM_BASE
 
 main:

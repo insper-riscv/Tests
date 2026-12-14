@@ -13,7 +13,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE (RAM now starts at 0x8000)
+    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE (data memory now starts at 0x8000)
 
     # SLTIU: 3 < 1 unsigned → 0
     addi x11, x0, 3
