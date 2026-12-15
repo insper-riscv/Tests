@@ -3,7 +3,7 @@
 Cada programa é montado com a toolchain RISC-V, carregado como imagem
 da memória de instruções e executado no `core` com `has_interrupts`.
 Um modelo do CLINT (msip, mtimecmp e mtime, no leiaute da SiFive) ocupa
-uma região da faixa da RAM interna e acende as linhas `MSIP` e `MTIP`.
+uma região da faixa da memória de dados interna e acende as linhas `MSIP` e `MTIP`.
 O programa se confere sozinho: grava em `tohost` o valor 1 se passou ou
 `(código << 1) | 1` se falhou.
 """
@@ -131,10 +131,10 @@ def merge(old, new, byteena):
 
 
 class Bus:
-    """RAM interna síncrona com o CLINT numa região da sua faixa."""
+    """Memória de dados interna síncrona com o CLINT numa região da sua faixa."""
 
     def __init__(self):
-        """Começa com a RAM vazia e o CLINT parado."""
+        """Começa com a memória de dados vazia e o CLINT parado."""
         self.ram = {}
         self.clint = Clint()
         self.queued = 0
@@ -161,7 +161,7 @@ class Bus:
                 self.queued = self.ram.get(addr, 0)
 
     def write(self, addr, in_clint, dut):
-        """Grava uma palavra na RAM ou num registrador do CLINT."""
+        """Grava uma palavra na memória de dados ou num registrador do CLINT."""
         value = int(dut.o_ram_wdata.value)
         if in_clint:
             self.clint.write(addr - CLINT_BASE, value)
@@ -273,7 +273,7 @@ async def test_irq_lcofi_priority(dut):
 
 @cocotb.test()
 async def test_access_store_fault(dut):
-    """O store em ROM, em buraco e em janela vazia gera a causa 7."""
+    """O store na memória de instruções, em buraco e em janela vazia gera a causa 7."""
     await check(dut, "access-store-fault")
 
 

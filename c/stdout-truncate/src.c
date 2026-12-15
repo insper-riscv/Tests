@@ -13,11 +13,11 @@ struct stdout_buffer {
     volatile char data[1024];
 };
 
-// Endereço do buffer de stdout no topo da RAM. Fica como macro porque o ponteiro para um endereço fixo
+// Endereço do buffer de stdout no topo da memória de dados. Fica como macro porque o ponteiro para um endereço fixo
 // não pode ser constexpr (ISO/IEC 9899:2024, 6.7.2: só o ponteiro nulo).
 #define STDOUT_BUFFER ((const struct stdout_buffer *)RV32_STDOUT_BASE)
 
-// Este teste confere só a cópia em RAM do stdout. Sem a UART a escrita de 1025 bytes não espera os 115200 baud
+// Este teste confere só a cópia do stdout na memória de dados. Sem a UART a escrita de 1025 bytes não espera os 115200 baud
 // da simulação e cabe no limite de ciclos (definição forte do símbolo fraco do runtime).
 volatile uint32_t rv32_stdio_uart_enabled = 0u;
 

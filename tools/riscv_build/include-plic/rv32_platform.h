@@ -8,9 +8,9 @@
 #ifndef RV32_PLATFORM_H
 #define RV32_PLATFORM_H
 
-#define RV32_RAM_BASE    0x00100000   /* primeiro byte da RAM */
-#define RV32_RAM_END     0x00200000   /* um após o último byte da RAM */
-#define RV32_STDOUT_BASE 0x001FFBE0   /* o buffer de stdout, no topo da RAM */
+#define RV32_RAM_BASE    0x00100000   /* primeiro byte da memória de dados */
+#define RV32_RAM_END     0x00200000   /* um após o último byte da memória de dados */
+#define RV32_STDOUT_BASE 0x001FFBE0   /* o buffer de stdout, no topo da memória de dados */
 #define RV32_TOHOST      0x001FFFE8   /* tohost do HTIF, 8 bytes */
 #define RV32_FROMHOST    0x001FFFF0   /* fromhost do HTIF: o programa fala aqui com o host do testbench */
 

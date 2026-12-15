@@ -9,8 +9,8 @@
 #ifndef RV32_PLATFORM_H
 #define RV32_PLATFORM_H
 
-#define RV32_RAM_BASE    0x00008000   /* primeiro byte da RAM */
-#define RV32_RAM_END     0x00030000   /* um após o último byte da RAM */
+#define RV32_RAM_BASE    0x00008000   /* primeiro byte da memória de dados */
+#define RV32_RAM_END     0x00030000   /* um após o último byte da memória de dados */
 #define RV32_TOHOST      0x0002FFE8   /* tohost do HTIF, 8 bytes; o fromhost fica 8 bytes acima */
 
 #ifndef RV32_CLINT_BASE
@@ -25,8 +25,8 @@
 #define RV32_PRECISE_ADDS 400
 #define RV32_PRECISE_STEP 37
 
-/* Endereços dos programas de falha de acesso: um byte da ROM somente leitura, um endereço em nenhuma região do
- * mapa e um endereço num slot do barramento de periféricos onde nenhum periférico responde (o núcleo os falha com
+/* Endereços dos programas de falha de acesso: um byte da memória de instruções, só de leitura, um endereço em nenhuma
+ * região do mapa e um endereço num slot do barramento de periféricos onde nenhum periférico responde (o núcleo os falha com
  * as causas 5 e 7, e uma busca no slot vazio ou no buraco com a causa 1). */
 #define RV32_ROM_ADDR    0x00004000
 #define RV32_HOLE_ADDR   0x00400000

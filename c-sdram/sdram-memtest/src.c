@@ -20,7 +20,7 @@ int main(void) {
     }
 
     // barramento de endereços: uma palavra em cada deslocamento de potência de dois (e no deslocamento 0) que
-    // fica dentro da RAM, longe da pilha e das palavras do host (8 KiB abaixo do fim dela), todas escritas antes
+    // fica dentro da memória de dados, longe da pilha e das palavras do host (8 KiB abaixo do fim dela), todas escritas antes
     // de qualquer leitura, de modo que uma linha de endereço presa ou trocada põe um valor em outra palavra
     uint32_t bits = 0;
     while (bits < 24 && RV32_SDRAM_TEST_BASE + (4u << bits) <= RV32_RAM_END - 0x2000u) bits++;

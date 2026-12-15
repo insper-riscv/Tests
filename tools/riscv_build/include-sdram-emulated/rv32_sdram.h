@@ -5,8 +5,8 @@
 
 #include "rv32_platform.h"
 
-/* A SDRAM é a RAM da plataforma SDRAM: .data e .bss a partir da base, a pilha a partir do topo e, bem no topo,
- * as palavras que o host compartilha com o programa. Os programas de c-sdram/ testam uma janela dela que
+/* Na plataforma SDRAM a memória de dados fica na SDRAM: .data e .bss a partir da base, a pilha a partir do topo e, bem no
+ * topo, as palavras que o host compartilha com o programa. Os programas de c-sdram/ testam uma janela dela que
  * nenhum desses usa: 16 MB a partir de 16 MB acima da base, longe dos dados do próprio programa e da pilha. */
 
 /* Endereço da primeira palavra da janela de teste da SDRAM. */

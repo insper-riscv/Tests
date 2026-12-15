@@ -7,15 +7,15 @@
 
 // Multiplicações e divisões cujos operandos vêm da SDRAM: o pipeline para no multiplicador ou no divisor
 // enquanto o estágio de memória pode estar esperando a SDRAM, e o contrário. A mesma aritmética com
-// operandos na RAM é a referência.
+// operandos nos vetores do programa é a referência.
 
 // Número de iterações dos laços.
 static constexpr uint32_t N = 64;
 
-// Operandos de referência, na RAM.
+// Operandos de referência, na memória de dados do programa.
 static uint32_t ref_a[N + 2];
 
-// Calcula a soma de referência na RAM, repete com operandos da SDRAM e compara; depois confere uma escrita
+// Calcula a soma de referência nesses vetores, repete com operandos da SDRAM e compara; depois confere uma escrita
 // logo após uma multiplicação.
 int main(void) {
     volatile uint32_t *m = RV32_SDRAM;

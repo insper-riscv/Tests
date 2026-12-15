@@ -14,7 +14,7 @@
 #define CODE_AT 0x40200000          /* the routine in the SDRAM, away from data and stack */
 
 main:
-    # copy the routine (two words) from the FLASH to the SDRAM
+    # copy the routine (two words) from the instruction memory to the SDRAM
     la   x6, payload_begin
     li   x8, CODE_AT
     lw   x9, 0(x6)

@@ -117,7 +117,7 @@ def stdout_buffer(link: JtagLink, cfg: dict[str, Any], target: ram_target.RamTar
     cfg : dict
         O config carregado.
     target : RamTarget
-        Como a RAM é alcançada.
+        Como a memória de dados é alcançada.
 
     Returns
     -------

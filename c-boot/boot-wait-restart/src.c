@@ -7,10 +7,10 @@
 // A espera entre testes da BOOT: o programa entra duas vezes, e a segunda entrada só existe se o
 // ponto de espera funcionou.
 //
-//   Entrada 1: sujo o que a BOOT promete limpar, deixo uma marca na RAM que ela não limpa, toco a
+//   Entrada 1: sujo o que a BOOT promete limpar, deixo uma marca na memória de dados que ela não limpa, toco a
 //              campainha (fromhost diferente de zero) e salto para o ponto de espera.
 //   Ponto de espera: a BOOT, em 0x100, lê o fromhost, vê a campainha e recomeça em _reset.
-//   Entrada 2: a marca da RAM sobreviveu (nada apagou a memória de dados), as duas metades do tohost
+//   Entrada 2: a marca da memória de dados sobreviveu (nada apagou a memória de dados), as duas metades do tohost
 //              e do fromhost e o cabeçalho da saída padrão voltaram a zero, e o teste termina.
 //
 // A marca vive nos bytes de dados do buffer da saída padrão, logo depois do cabeçalho, que o programa
@@ -18,7 +18,7 @@
 
 // O ponto de espera da BOOT de teste mora num endereço fixo, que o arquivo de specs exporta.
 constexpr uintptr_t WAIT_RESTART_ADDRESS = 0x100u;
-// A marca, e o seu complemento ao lado, para um valor solto da RAM não passar por ela.
+// A marca, e o seu complemento ao lado, para um valor solto da memória de dados não passar por ela.
 constexpr uint32_t MARK = 0x5EC0DE01u;
 // O que a entrada 1 deixa nas palavras que a BOOT limpa.
 constexpr uint32_t DIRT = 0xD1127000u;

@@ -22,7 +22,7 @@ static constexpr uint32_t CODE_WORDS = 160u;
 // Valor da palavra sobrevivente que marca a atualização em andamento.
 static constexpr uint32_t UPDATING = 0x0FEDCBA9u;
 
-// Palavra da RAM que sobrevive ao reinício. Fica como macro porque um ponteiro para endereço fixo não pode
+// Palavra da memória de dados que sobrevive ao reinício. Fica como macro porque um ponteiro para endereço fixo não pode
 // ser constexpr (ISO/IEC 9899:2024, 6.7.2: só o ponteiro nulo).
 #define SURVIVOR ((volatile uint32_t *)(RV32_RAM_BASE + 0x03000000u))
 

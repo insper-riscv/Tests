@@ -3,7 +3,7 @@
 //
 // A load that traps in the MEM stage leaves nothing behind. The load goes to the BOOT_MEMORY, outside the main memory on every platform, at an
 // address that is not word aligned, so the core takes the exception after the load has left EX. The
-// instructions right behind it (a write to mscratch, and a store to the RAM) are already in EX, and
+// instructions right behind it (a write to mscratch, and a store to the data memory) are already in EX, and
 // none of them may take effect before the handler runs. The handler also sees that the load itself
 // does not count in instret: between the read of instret before the load and the first read in the
 // handler there is only that first csrr.
@@ -17,7 +17,7 @@
 
 main:
     li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
-    sw   x0, 0x300(x5)            # the marker starts at zero: on the board the RAM keeps what an earlier program left
+    sw   x0, 0x300(x5)            # the marker starts at zero: on the board the data memory keeps what an earlier program left
     la   x6, handler
     csrw mtvec, x6
     li   x25, 0x400               # inside the BOOT_MEMORY: the misaligned load traps

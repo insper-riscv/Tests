@@ -4,7 +4,7 @@ The script deliberately uses only the Python standard library for the serial
 side.  It verifies that the existing Quartus bitstream was built from the
 ``uart-echo`` image, opens the Pico/Debug Probe UART in raw 115200 8N1 mode,
 reprograms that bitstream to start from a clean state, and checks the exact
-echo plus the JTAG tohost. It can then replace FLASH over JTAG with
+echo plus the JTAG tohost. It can then replace the instruction memory over JTAG with
 ``uart-tx``, ``uart-errors`` and ``uart-stdio``, restart through the boot memory,
 and validate TX/RX FIFOs, sticky error flags, W1C clearing, a raw byte burst and
 picolibc ``printf``/``scanf`` without another Quartus compile.
@@ -412,7 +412,7 @@ def load_and_start_firmware(
     cfg: dict[str, Any],
     mif_path: Path,
 ) -> None:
-    """Replace both FLASH copies and restart a core parked in boot memory."""
+    """Replace both instruction memory copies and restart a core parked in boot memory."""
     rom_writer.write_rom(link, cfg["quartus"]["rom_mem_instances"], mif_path)
 
     # Flush before the restart pulse. A UART firmware may start transmitting

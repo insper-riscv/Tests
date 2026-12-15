@@ -26,7 +26,7 @@
     .globl main
 main:
     // Base register, loaded (not x0) — matches full.S's TEMP_SLOT_BASE
-    // pattern. 0x8100 = RAM base (0x8000, Harvard modificado) +
+    // pattern. 0x8100 = data memory base (0x8000, Harvard modificado) +
     // 0x100 (arbitrary, just clear of every other test's addresses
     // and tohost at 0x2FFE8).
     li   x9, RV32_RAM_BASE + 0x100
