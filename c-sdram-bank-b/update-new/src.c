@@ -13,7 +13,7 @@
 
 // Palavra da memória de dados que sobrevive ao reinício e marca a atualização em andamento. Fica como macro porque um
 // ponteiro para endereço fixo não pode ser constexpr (ISO/IEC 9899:2024, 6.7.2: só o ponteiro nulo).
-#define SURVIVOR ((volatile uint32_t *)(RV32_RAM_BASE + 0x03000000u))
+#define SURVIVOR ((volatile uint32_t *)(RV_DATA_BASE + 0x03000000u))
 
 // Confere que main está na banca B, limpa a palavra sobrevivente, imprime a linha da versão 2 e passa.
 int main(void) {

@@ -23,7 +23,7 @@ int main(void) {
     // fica dentro da memória de dados, longe da pilha e das palavras do host (8 KiB abaixo do fim dela), todas escritas antes
     // de qualquer leitura, de modo que uma linha de endereço presa ou trocada põe um valor em outra palavra
     uint32_t bits = 0;
-    while (bits < 24 && RV32_SDRAM_TEST_BASE + (4u << bits) <= RV32_RAM_END - 0x2000u) bits++;
+    while (bits < 24 && RV32_SDRAM_TEST_BASE + (4u << bits) <= RV_DATA_END - 0x2000u) bits++;
     for (uint32_t k = 0; k < bits; k++) m[1u << k] = 0xA0000000u | k;
     m[0] = 0xDEADBEEFu;
     for (uint32_t k = 0; k < bits; k++) {

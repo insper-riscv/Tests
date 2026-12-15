@@ -9,8 +9,8 @@
 #ifndef RV32_PLATFORM_H
 #define RV32_PLATFORM_H
 
-#define RV32_RAM_BASE    0x40000000   /* primeiro byte da memória de dados: a SDRAM da de0-cv */
-#define RV32_RAM_END     0x42000000   /* um após o último byte da memória de dados */
+#define RV_DATA_BASE    0x40000000   /* primeiro byte da memória de dados: a SDRAM da de0-cv */
+#define RV_DATA_END     0x42000000   /* um após o último byte da memória de dados */
 #define RV32_TOHOST      0x41FFFFE8   /* tohost do HTIF, 8 bytes; o fromhost fica 8 bytes acima */
 
 #ifndef RV32_CLINT_BASE
@@ -28,7 +28,7 @@
 /* Endereços dos programas de falha de acesso: um byte da memória de instruções, só de leitura, um endereço em nenhuma
  * região do mapa e um endereço num slot do barramento de periféricos onde nenhum periférico responde (o núcleo os falha com
  * as causas 5 e 7, e uma busca no slot vazio ou no buraco com a causa 1). */
-#define RV32_ROM_ADDR    0x00002000
+#define RV32_INSTR_ADDR    0x00002000
 #define RV32_HOLE_ADDR   0x10000000
 #define RV32_EMPTY_SLOT  0x90000000
 
@@ -98,13 +98,13 @@
     li   ra, RV32_MSIP; \
     sw   x0, 0(ra)
 
-/* O tratador dos programas que registram: conta as entradas em RV32_RAM_BASE + 0, escreve o mcause e o mepc
- * da entrada k em RV32_RAM_BASE + 0xF8 + 8k, reconhece a interrupção de software e a do temporizador e pula a
+/* O tratador dos programas que registram: conta as entradas em RV_DATA_BASE + 0, escreve o mcause e o mepc
+ * da entrada k em RV_DATA_BASE + 0xF8 + 8k, reconhece a interrupção de software e a do temporizador e pula a
  * instrução de uma exceção. Usa só t3 a t6. */
 #define RVIRQ_LOG_HANDLER \
     csrr t3, mcause; \
     csrr t4, mepc; \
-    li   t5, RV32_RAM_BASE; \
+    li   t5, RV_DATA_BASE; \
     lw   t6, 0(t5); \
     addi t6, t6, 1; \
     sw   t6, 0(t5); \

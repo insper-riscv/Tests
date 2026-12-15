@@ -1,5 +1,5 @@
 /* As macros dos programas do PLIC (asm-plic/ e asm-plic-de0-cv/), para assembly. O cabeçalho da plataforma define
- * os endereços (RV32_RAM_BASE, RV32_TOHOST, RV32_FROMHOST, RV32_PLIC_*, RV32_MIE_MEIE) e inclui este arquivo.
+ * os endereços (RV_DATA_BASE, RV32_TOHOST, RV32_FROMHOST, RV32_PLIC_*, RV32_MIE_MEIE) e inclui este arquivo.
  *
  * Os números ficam em #define (e não em constexpr ou enum) porque o assembly (.S) inclui este arquivo e só o
  * pré-processador os enxerga (ISO/IEC 9899:2024, 6.10); o C de 6.7.2 não é visível ao montador. */
@@ -54,9 +54,9 @@
     sw   t1, 0(t0)
 
 /* O tratador dos programas do PLIC guarda t0 a t4 do código interrompido na área de salvamento
- * RV32_RAM_BASE + 0x100 (o mscratch aponta para ela desde o início de main) e deixa t0 com essa área. Entre
+ * RV_DATA_BASE + 0x100 (o mscratch aponta para ela desde o início de main) e deixa t0 com essa área. Entre
  * RVPLIC_ENTER e RVPLIC_LEAVE o tratador pode usar t1 a t4 e não deve tocar em t0. */
-#define RVPLIC_SAVE   (RV32_RAM_BASE + 0x100)
+#define RVPLIC_SAVE   (RV_DATA_BASE + 0x100)
 #define RVPLIC_ENTER \
     csrrw t0, mscratch, t0; \
     sw   t1, 0(t0); \
@@ -73,26 +73,26 @@
     csrw mscratch, t0; \
     lw   t0, 16(t0); \
     mret
-/* O início de main de todo programa: mtvec, mscratch e o registro (s0 = RV32_RAM_BASE, contagem em +0). */
+/* O início de main de todo programa: mtvec, mscratch e o registro (s0 = RV_DATA_BASE, contagem em +0). */
 #define RVPLIC_START \
     la   t0, handler; \
     csrw mtvec, t0; \
     li   t0, RVPLIC_SAVE; \
     csrw mscratch, t0; \
-    li   s0, RV32_RAM_BASE; \
+    li   s0, RV_DATA_BASE; \
     sw   x0, 0(s0)
-/* O tratador registra a entrada k em RV32_RAM_BASE + 0x10 + 8k (o id da fonte e depois uma palavra do
+/* O tratador registra a entrada k em RV_DATA_BASE + 0x10 + 8k (o id da fonte e depois uma palavra do
  * atendimento) e incrementa a contagem em +0 por último, depois do complete. Acrescenta: t1 = id, t2 = extra,
  * t3 e t4 de rascunho. Deixa a nova contagem em t3. */
 #define RVPLIC_LOG \
-    li   t3, RV32_RAM_BASE; \
+    li   t3, RV_DATA_BASE; \
     lw   t4, 0(t3); \
     slli t4, t4, 3; \
     add  t4, t4, t3; \
     sw   t1, 0x10(t4); \
     sw   t2, 0x14(t4)
 #define RVPLIC_COUNT \
-    li   t3, RV32_RAM_BASE; \
+    li   t3, RV_DATA_BASE; \
     lw   t4, 0(t3); \
     addi t4, t4, 1; \
     sw   t4, 0(t3)

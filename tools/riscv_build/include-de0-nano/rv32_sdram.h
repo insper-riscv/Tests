@@ -11,7 +11,7 @@
  * da DE0-Nano tem 32 MB, então uma janela de 16 MB a partir de 16 MB terminaria nas palavras do host). */
 
 /* Endereço da primeira palavra da janela de teste da SDRAM. */
-static constexpr uint32_t RV32_SDRAM_TEST_BASE = RV32_RAM_BASE + 0x00800000u;
+static constexpr uint32_t RV32_SDRAM_TEST_BASE = RV_DATA_BASE + 0x00800000u;
 
 /* Número de palavras da janela de teste da SDRAM. */
 static constexpr uint32_t RV32_SDRAM_TEST_WORDS = 1u << 21;

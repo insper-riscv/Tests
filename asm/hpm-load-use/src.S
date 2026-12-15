@@ -13,7 +13,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x6, 8
     csrw 0x323, x6                # mhpmevent3 = 8 (load-use)
     addi x20, x5, 64              # a word of data below RESULTS

@@ -13,7 +13,7 @@
 #define CODE_AT 0x40100000          /* where the routine lives in the SDRAM, away from data and stack */
 
 main:
-    li   x5, RV32_RAM_BASE          # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE          # x5 = RESULTS_BASE
 
     # copy the routine from the instruction memory to the SDRAM
     la   x6, payload_begin

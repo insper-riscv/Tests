@@ -13,7 +13,7 @@ main:
     RVIRQ_INIT
     la   t0, handler
     csrw mtvec, t0
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)
     li   t0, RV32_MIE_MSIE
     csrs mie, t0

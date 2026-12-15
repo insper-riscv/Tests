@@ -125,7 +125,7 @@ def stdout_buffer(link: JtagLink, cfg: dict[str, Any], target: ram_target.RamTar
         O texto impresso, vazio se o buffer está vazio.
     """
     memory = cfg["memory"]
-    first = htif.word_offset(memory["ram_base"], memory["tohost_addr"] - 0x408)  # stdout: 1 KiB + 8 bytes below tohost
+    first = htif.word_offset(memory["data_base"], memory["tohost_addr"] - 0x408)  # stdout: 1 KiB + 8 bytes below tohost
     length = ram_target.read_words(link, target, first, 1)[0]
     if length == 0 or length > 1024:
         return ""
@@ -206,7 +206,7 @@ def run_case(name: str, wait_s: float, finish_s: float) -> tuple[str, str]:
     mif = TESTS_ROOT / case["build"] / "real" / f"{name}.mif"
     expected = expected_text(case)
 
-    survivor = htif.word_offset(cfg["memory"]["ram_base"], cfg["memory"]["ram_base"] + SURVIVOR_OFFSET)
+    survivor = htif.word_offset(cfg["memory"]["data_base"], cfg["memory"]["data_base"] + SURVIVOR_OFFSET)
     ram_target.write_word(link, target, survivor, 0)
     htif.clear_tohost_configured(link, cfg)
 

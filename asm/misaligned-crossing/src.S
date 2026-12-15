@@ -19,7 +19,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     addi x14, x5, 0x300           # x14 = the three-word buffer
     li   x15, 0xA1B2C3D4          # value of the stores
     reset_buffer

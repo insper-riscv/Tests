@@ -27,8 +27,8 @@ MAPPING = Path(__file__).with_name("headers.json")
 
 # Macro do cabeçalho e o símbolo do mapa da plataforma de onde o valor vem.
 MACRO_SYMBOLS = {
-    "RV32_RAM_BASE": "RAM.base",
-    "RV32_RAM_END": "RAM.end",
+    "RV_DATA_BASE": "DATA.base",
+    "RV_DATA_END": "DATA.end",
     "RV32_STDOUT_BASE": "stdout.base",
     "RV32_TOHOST": "tohost.base",
     "RV32_FROMHOST": "fromhost.base",
@@ -43,7 +43,7 @@ MACRO_SYMBOLS = {
 }
 
 _DEFINE = re.compile(
-    r"^(?P<head>#define\s+(?P<name>RV32_[A-Z0-9_]+)\s+)(?P<value>0[xX][0-9A-Fa-f]+|\d+)\b",
+    r"^(?P<head>#define\s+(?P<name>RV(?:32)?_[A-Z0-9_]+)\s+)(?P<value>0[xX][0-9A-Fa-f]+|\d+)\b",
     re.MULTILINE,
 )
 
@@ -90,17 +90,17 @@ def platform_symbols(platform_file: Path) -> dict[str, int]:
     Returns
     -------
     dict of {str: int}
-        Os símbolos de ``REGIÃO.base|end``, das áreas reservadas, dos periféricos e das bancas da FLASH.
+        Os símbolos de ``REGIÃO.base|end``, das áreas reservadas, dos periféricos e das bancas da memória de instruções.
     """
     platform = core.load_platform(platform_file)
     table = core.symbols(platform)
-    if platform.get("flash"):
+    if platform.get("instr_banks"):
         table |= banks.symbols(platform)
     return table
 
 
 def header_values(text: str) -> list[tuple[str, int]]:
-    """Lista as macros numéricas ``RV32_*`` de um cabeçalho, na ordem em que aparecem.
+    """Lista as macros numéricas ``RV32_*`` e ``RV_*`` de um cabeçalho, na ordem em que aparecem.
 
     Parameters
     ----------

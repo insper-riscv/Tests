@@ -38,7 +38,7 @@
 
 main:
     RVIRQ_INIT
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)
     la   t0, handler
     csrw mtvec, t0
@@ -169,11 +169,11 @@ fail16:
 fail17:
     RVMODEL_HALT_FAIL(17)
 
-/* Logs mcause, mhpmevent3h and mip of entry k at RV32_RAM_BASE + 0x100 + 12k, counts the entry in
- * RV32_RAM_BASE + 0 and acknowledges LCOFIP in mip. It uses t3 to t6 only. */
+/* Logs mcause, mhpmevent3h and mip of entry k at RV_DATA_BASE + 0x100 + 12k, counts the entry in
+ * RV_DATA_BASE + 0 and acknowledges LCOFIP in mip. It uses t3 to t6 only. */
     .balign 4
 handler:
-    li   t5, RV32_RAM_BASE
+    li   t5, RV_DATA_BASE
     lw   t6, 0(t5)
     slli t4, t6, 2
     slli t3, t6, 3

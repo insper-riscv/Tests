@@ -13,7 +13,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE (data memory now starts at 0x8000)
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE (data memory now starts at 0x8000)
 
     # x20 = 0x000000FF
     addi x20, x0, 0x0F0

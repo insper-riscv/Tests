@@ -17,7 +17,7 @@
 
 main:
     mv   x28, x2                  # save the stack pointer, x2 is used as a hint operand
-    li   x20, RV32_RAM_BASE       # x20 = RESULTS_BASE
+    li   x20, RV_DATA_BASE       # x20 = RESULTS_BASE
     li   x30, 0                   # exception count
     la   x6, handler
     csrw mtvec, x6

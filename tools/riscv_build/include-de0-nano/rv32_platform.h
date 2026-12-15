@@ -7,8 +7,8 @@
 #ifndef RV32_PLATFORM_H
 #define RV32_PLATFORM_H
 
-#define RV32_RAM_BASE    0x40000000   /* primeiro byte da memória de dados (na SDRAM) */
-#define RV32_RAM_END     0x42000000   /* um após o último byte da memória de dados */
+#define RV_DATA_BASE    0x40000000   /* primeiro byte da memória de dados (na SDRAM) */
+#define RV_DATA_END     0x42000000   /* um após o último byte da memória de dados */
 #define RV32_STDOUT_BASE 0x41FFFBE0   /* o buffer de stdout, no topo da memória de dados */
 
 #define RV32_TOHOST      0x41FFFFE8   /* tohost do HTIF, 8 bytes; o fromhost fica 8 bytes acima */

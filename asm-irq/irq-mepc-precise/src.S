@@ -14,7 +14,7 @@ main:
     RVIRQ_INIT
     la   t0, handler
     csrw mtvec, t0
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)
     li   s1, 0
     RVIRQ_TIMER_AFTER(60)
@@ -61,7 +61,7 @@ fail4:
     .balign 4
 handler:
     csrr t3, mepc
-    li   t5, RV32_RAM_BASE
+    li   t5, RV_DATA_BASE
     lw   t6, 0(t5)
     slli t4, t6, 3
     add  t4, t4, t5

@@ -194,11 +194,11 @@ class UartHardwareTestUnitTests(unittest.TestCase):
         mif = Path("uart-tx.mif")
         cfg = {
             "quartus": {
-                "rom_mem_instances": [0, 2],
-                "ram_mem_instance": 1,
+                "instr_mem_instances": [0, 2],
+                "data_mem_instance": 1,
             },
             "memory": {
-                "ram_base": 0x8000,
+                "data_base": 0x8000,
                 "fromhost_addr": 0x2FFF0,
             },
         }
@@ -229,11 +229,11 @@ class UartHardwareTestUnitTests(unittest.TestCase):
         read_end, write_end = os.pipe()
         cfg = {
             "quartus": {
-                "rom_mem_instances": [0, 2],
-                "ram_mem_instance": 1,
+                "instr_mem_instances": [0, 2],
+                "data_mem_instance": 1,
             },
             "memory": {
-                "ram_base": 0x8000,
+                "data_base": 0x8000,
                 "fromhost_addr": 0x2FFF0,
             },
         }
@@ -384,7 +384,7 @@ class UartHardwareTestUnitTests(unittest.TestCase):
                 "paths": {"build_dir": "build"},
                 "quartus": {
                     "project_dir": "quartus",
-                    "rom_mif_target": "init.mif",
+                    "instr_mif_target": "init.mif",
                     "sof_file": "output/core.sof",
                 },
             }

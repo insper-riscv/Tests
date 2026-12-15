@@ -45,7 +45,7 @@ class BoardRunUnitTests(unittest.TestCase):
 
     def test_the_board_comes_from_the_package_when_it_exists(self) -> None:
         with tempfile.TemporaryDirectory() as root:
-            package = Path(root) / "Insper-RISC-V/boards/de0-cv"
+            package = Path(root) / "Insper-RISC-V/Platform/boards/de0-cv"
             package.mkdir(parents=True)
             (package / "board.yaml").write_text("board: de0-cv\n")
             with mock.patch.object(board_run, "TESTS_ROOT", Path(root)):
@@ -55,7 +55,7 @@ class BoardRunUnitTests(unittest.TestCase):
         self.assertEqual(board_run.STAGES["de2-115"].get("board"), "de2-115")
         self.assertEqual(board_run.STAGES["de2-115-n2"].get("board"), "de2-115")
         with tempfile.TemporaryDirectory() as root:
-            package = Path(root) / "Insper-RISC-V/boards/de2-115"
+            package = Path(root) / "Insper-RISC-V/Platform/boards/de2-115"
             package.mkdir(parents=True)
             (package / "board.yaml").write_text("board: de2-115\n")
             with (

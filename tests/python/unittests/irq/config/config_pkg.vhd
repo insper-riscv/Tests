@@ -9,7 +9,7 @@
 -- memória em bytes. Todo módulo lê estas constantes e usa generate sobre
 -- elas; extensão desligada não gera lógica.
 --
--- Este arquivo traz os valores do teste de interrupções (RV32IM_Zicsr com interrupções, contadores e Sscofpmf, RAM de 2 MiB, endereço de 32 bits, sem
+-- Este arquivo traz os valores do teste de interrupções (RV32IM_Zicsr com interrupções, contadores e Sscofpmf, memória de dados de 2 MiB, endereço de 32 bits, sem
 -- periféricos), que os testes dos módulos usam. O topo de uma plataforma e
 -- as provas formais trocam este arquivo, na lista de fontes, por uma versão
 -- gerada com o mesmo nome de unidade e as mesmas constantes. O pacote é de
@@ -64,14 +64,14 @@ package config_pkg is
 
     -- Ajuste do sistema de memória
 
-    -- Existe cache de instruções; exige FLASH_ON_BUS.
-    constant MEM_L1I   : boolean := false;
-    -- A FLASH é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
-    constant FLASH_ON_BUS : boolean := false;
-    -- A RAM é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
-    constant RAM_ON_BUS   : boolean := false;
-    -- Existe cache de dados; exige RAM_ON_BUS.
-    constant MEM_L1D   : boolean := false;
+    -- Existe cache de instruções; exige INSTR_ON_BUS.
+    constant MEM_L1I      : boolean := false;
+    -- A memória de instruções é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
+    constant INSTR_ON_BUS : boolean := false;
+    -- A memória de dados é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
+    constant DATA_ON_BUS  : boolean := false;
+    -- Existe cache de dados; exige DATA_ON_BUS.
+    constant MEM_L1D      : boolean := false;
 
     -- Extensões de memória
 
@@ -121,7 +121,7 @@ package config_pkg is
     -- Algum contador de hardware presente, Zicntr ou Zihpm.
     constant CAP_COUNTERS    : boolean := ISA_ZICNTR or ISA_ZIHPM;
 
-    -- Configurações das memórias principais (BOOT, $I, FLASH, $D e RAM).
+    -- Configurações das memórias principais (BOOT, $I, memória de instruções, $D e memória de dados).
 
     -- Configurações da BOOT_MEMORY (memória de inicialização).
 
@@ -132,23 +132,23 @@ package config_pkg is
     -- Fim exclusivo da BOOT_MEMORY em bytes, 2**BOOT_MEMORY_BITS.
     constant BOOT_MEMORY_END   : map_addr_st := shift_left(to_unsigned(1, ADDR_BITS + 1), BOOT_MEMORY_BITS);
 
-    -- Configurações da FLASH (memória de instruções)
+    -- Configurações da memória de instruções
 
     -- Largura em bits da janela de endereços da cache de instruções, se cache estiver habilitada (12 = 4 KiB).
     constant I_CACHE_WINDOW_BITS : natural    := 12;
-    -- Base da FLASH em bytes, logo depois da BOOT_MEMORY.
-    constant FLASH_BASE          : map_addr_st := resize(unsigned'(x"00001000"), ADDR_BITS + 1);
-    -- Fim exclusivo da FLASH em bytes.
-    constant FLASH_END           : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
+    -- Base da memória de instruções em bytes, logo depois da BOOT_MEMORY.
+    constant INSTR_BASE          : map_addr_st := resize(unsigned'(x"00001000"), ADDR_BITS + 1);
+    -- Fim exclusivo da memória de instruções em bytes.
+    constant INSTR_END           : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
 
-    -- Configurações da RAM (memória de dados)
+    -- Configurações da memória de dados
 
     -- Largura em bits da janela de endereços da cache de dados, se cache estiver habilitada (12 = 4 KiB).
     constant D_CACHE_WINDOW_BITS : natural    := 12;
-    -- Base da RAM em bytes.
-    constant RAM_BASE            : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
-    -- Fim exclusivo da RAM em bytes.
-    constant RAM_END             : map_addr_st := resize(unsigned'(x"00200000"), ADDR_BITS + 1);
+    -- Base da memória de dados em bytes.
+    constant DATA_BASE          : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
+    -- Fim exclusivo da memória de dados em bytes.
+    constant DATA_END           : map_addr_st := resize(unsigned'(x"00200000"), ADDR_BITS + 1);
 
     -- Devolve o nome da ISA configurada, como rv32im_zicclsm, na ordem canônica das extensões.
     function isa_string return string;
@@ -257,26 +257,26 @@ package body config_pkg is
         assert BOOT_MEMORY_BASE = 0
             report "A BOOT_MEMORY deve comecar no endereco 0"
             severity failure;
-        assert BOOT_MEMORY_END <= FLASH_BASE
+        assert BOOT_MEMORY_END <= INSTR_BASE
             report "A memoria de instruções deve comecar depois da BOOT_MEMORY"
             severity failure;
-        assert FLASH_BASE < FLASH_END
-            report "A FLASH deve ter tamanho positivo"
+        assert INSTR_BASE < INSTR_END
+            report "A memória de instruções deve ter tamanho positivo"
             severity failure;
-        assert FLASH_END <= RAM_BASE
-            report "A memoria de instruções deve terminar antes da RAM"
+        assert INSTR_END <= DATA_BASE
+            report "A memoria de instruções deve terminar antes da memória de dados"
             severity failure;
-        assert RAM_BASE < RAM_END
-            report "A RAM deve ter tamanho positivo"
+        assert DATA_BASE < DATA_END
+            report "A memória de dados deve ter tamanho positivo"
             severity failure;
-        assert RAM_END <= SPACE_END
-            report "A RAM deve caber no espaço de endereços fisico"
+        assert DATA_END <= SPACE_END
+            report "A memória de dados deve caber no espaço de endereços fisico"
             severity failure;
-        assert not MEM_L1I or FLASH_ON_BUS
-            report "Cache de instruções exige FLASH_ON_BUS"
+        assert not MEM_L1I or INSTR_ON_BUS
+            report "Cache de instruções exige INSTR_ON_BUS"
             severity failure;
-        assert not MEM_L1D or RAM_ON_BUS
-            report "Cache de dados exige RAM_ON_BUS"
+        assert not MEM_L1D or DATA_ON_BUS
+            report "Cache de dados exige DATA_ON_BUS"
             severity failure;
         return true;
 

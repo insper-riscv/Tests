@@ -21,7 +21,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x1, 0xDEADBEEF           # rs1 value
     li   x2, 0                    # rs2 zero
     li   x3, 1                    # rs2 nonzero, only the bottom bit

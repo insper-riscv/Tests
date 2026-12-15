@@ -11,7 +11,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     addi x14, x5, 0x100           # x14 = the four-word buffer
     li   x6, 0x44F6A577
     sw   x6, 0(x14)

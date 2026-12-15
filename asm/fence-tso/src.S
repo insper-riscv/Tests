@@ -10,7 +10,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x6, 11
     sw   x6, 0(x5)
     .word 0x8330000F              # fence.tso

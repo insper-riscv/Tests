@@ -10,7 +10,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x11, 1000
     li   x12, 7
     csrr x6, 0xC00                # cycle

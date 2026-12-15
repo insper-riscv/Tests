@@ -22,7 +22,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x6, -1                   # rs1 = all ones
     li   x7, 1                    # rs2 = 1 << i
     li   x8, 0                    # positions where the rs2 loop gave the right answer

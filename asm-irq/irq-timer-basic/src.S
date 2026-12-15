@@ -13,7 +13,7 @@ main:
     RVIRQ_INIT
     la   t0, handler
     csrw mtvec, t0
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)                # entries counted by the handler
     RVIRQ_TIMER_AFTER(100)
     li   t0, RV32_MIE_MTIE
@@ -58,7 +58,7 @@ handler:
     csrr t3, mcause
     csrr t4, mepc
     csrr t5, mstatus
-    li   t6, RV32_RAM_BASE
+    li   t6, RV_DATA_BASE
     sw   t3, 4(t6)
     sw   t4, 8(t6)
     sw   t5, 12(t6)

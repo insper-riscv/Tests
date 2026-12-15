@@ -40,8 +40,8 @@ LIBSTDCXX_MISSING = "libstdc++"
 NO_SIM_TIMEOUT_CYCLES = 1_000
 
 # As memórias dentro do chip (arquitetura A) e as memórias de instruções e de dados atrás das caches (arquitetura D).
-MEMORY_INTERNAL = "rom=int,ram=int,icache=off,dcache=off"
-MEMORY_CACHES = "rom=ext,ram=ext,icache=on,dcache=on"
+MEMORY_INTERNAL = "instr=int,data=int,icache=off,dcache=off"
+MEMORY_CACHES = "instr=ext,data=ext,icache=on,dcache=on"
 
 _VERDICT = re.compile(r"^\s*(PASS|FAIL|TIMEOUT)\s+(\S+)")
 _CSR_INSTRUCTION = re.compile(r"\bcsr(?:r[wsc]?|[wsc])i?\b")

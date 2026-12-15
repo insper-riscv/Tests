@@ -11,13 +11,13 @@
 
 main:
     RVIRQ_INIT
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)
     la   t0, handler
     csrw mtvec, t0
     li   s3, RV32_HOLE_ADDR
     li   s4, RV32_EMPTY_SLOT
-    li   s5, RV32_ROM_ADDR
+    li   s5, RV32_INSTR_ADDR
     li   a1, 0x11111111
     li   a2, 0x22222222
     li   a3, 0x33333333
@@ -98,11 +98,11 @@ fail13:
 fail14:
     RVMODEL_HALT_FAIL(14)
 
-/* Registra mcause, mepc e mtval do trap k em RV32_RAM_BASE + 0x100 + 12k e retoma: depois da instrução, ou, na falha de
+/* Registra mcause, mepc e mtval do trap k em RV_DATA_BASE + 0x100 + 12k e retoma: depois da instrução, ou, na falha de
  * busca (causa 1), no endereço guardado em s2. Usa t3 a t6 só. */
     .balign 4
 handler:
-    li   t5, RV32_RAM_BASE
+    li   t5, RV_DATA_BASE
     lw   t6, 0(t5)
     slli t4, t6, 3
     slli t3, t6, 2

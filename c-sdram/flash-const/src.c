@@ -97,7 +97,7 @@ int main(void) {
     }
 
     // despeja a cache de dados com 16 KB de tráfego da SDRAM e lê a tabela de novo
-    volatile uint32_t *sweep = (volatile uint32_t *)(RV32_RAM_BASE + 0x00800000u);
+    volatile uint32_t *sweep = (volatile uint32_t *)(RV_DATA_BASE + 0x00800000u);
     for (uint32_t i = 0; i < 4096; i++) sweep[i] = i;
     uint32_t sum = 0;
     for (uint32_t i = 0; i < 4096; i++) sum += sweep[i];
