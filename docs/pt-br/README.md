@@ -42,7 +42,7 @@ Estes documentos ficam no repositório Insper-RISC-V.
 | [Memória](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/memoria.md) | Mapa e arquitetura de memória |
 | [Runtime](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/runtime.md) | Runtime C, saída padrão e Spike |
 | [Boot](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/boot.md) | Estado do núcleo até o `main` |
-| [Atualização de programa](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/atualizacao-de-programa.md) | Reescrita da FLASH por JTAG |
+| [Atualização de programa](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/atualizacao-de-programa.md) | Reescrita da memória de instruções por JTAG |
 | [Simulação](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/guide/simulacao.md) | Topo de hardware com as memórias do Quartus |
 | [Motor de passo](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/stepper-motor.md) | Ligação do motor e programa de teste |
 | [riscv-tools](https://github.com/insper-riscv/Tools/blob/main/README.md) | Referência de cada subcomando |

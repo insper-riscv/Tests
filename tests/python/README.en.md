@@ -6,7 +6,7 @@
 
 The per-entity tests of the core (ALU, register file, control, hazard and forwarding units, extenders, store manager, bubble mux, instruction decoder) live in [Core](https://github.com/insper-riscv/Core), the memory model tests in [Memory](https://github.com/insper-riscv/Memory) and the clock generator test in [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V). What stays here needs the simulation top of the platform: the whole-core instruction tests (`unittests/instructions`), all marked `skip`, and the interrupt programs (`unittests/irq`, entry `irq-programs`), which run.
 
-The paths in `tests.json` are relative to the root of this repository: `Insper-RISC-V/Core/...` for the core, `Insper-RISC-V/Memory/...` for the memories and `Insper-RISC-V/src/...` for the simulation top. The testbenches are cocotb modules that elaborate a few `.vhd` sources per test and drive the ports from Python, without the compiler, the linker or the `config.yaml` of `riscv-tools`.
+The paths in `tests.json` are relative to the root of this repository: `Insper-RISC-V/Platform/Core/...` for the core, `Insper-RISC-V/Platform/Memory/...` for the memories and `Insper-RISC-V/src/...` for the simulation top. The testbenches are cocotb modules that elaborate a few `.vhd` sources per test and drive the ports from Python, without the compiler, the linker or the `config.yaml` of `riscv-tools`.
 
 ## 2. Structure
 
@@ -71,7 +71,7 @@ Each entry of `tests.json` is a test name, used as the command-line argument, ma
    ```json
    "MyEntity": {
        "toplevel": "myentity",
-       "sources": ["Insper-RISC-V/Core/src/MyEntity.vhd"],
+       "sources": ["Insper-RISC-V/Platform/Core/src/MyEntity.vhd"],
        "test_module": "tests.python.unittests.entities.MyEntity"
    }
    ```

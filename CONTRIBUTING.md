@@ -28,7 +28,7 @@ Os programas rodam no ambiente hospedado da picolibc, e o `riscv-tools` passa as
 | Avisos | `-Wall -Wextra -Werror`, sem `-Wpedantic`; nenhum aviso é aceito |
 | Cabeçalhos | A norma garante em ambiente freestanding só `<float.h>`, `<iso646.h>`, `<limits.h>`, `<stdalign.h>`, `<stdarg.h>`, `<stdbit.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdint.h>` e `<stdnoreturn.h>` (cláusula 4); `<stdio.h>` e `<stdlib.h>` vêm da picolibc e só os programas que testam a biblioteca os incluem |
 | Nomenclatura | Identificadores em inglês com `snake_case`, constantes e macros em `UPPER_SNAKE_CASE`, tipos com sufixo `_t` |
-| Extensão do compilador | A única aceita é o `__asm__`, restrito a instruções que o C não expressa (leitura de CSR, `fence.i`, `lh`, `lhu`, `sh`, `lw` e `sw` que o teste mede) e à rotina de atualização da FLASH, sempre com um comentário; para o fim de caminho inalcançável, usar `unreachable()` de `<stddef.h>` |
+| Extensão do compilador | A única aceita é o `__asm__`, restrito a instruções que o C não expressa (leitura de CSR, `fence.i`, `lh`, `lhu`, `sh`, `lw` e `sw` que o teste mede) e à rotina de atualização da memória de instruções, sempre com um comentário; para o fim de caminho inalcançável, usar `unreachable()` de `<stddef.h>` |
 
 A norma de referência é a [ISO/IEC 9899:2024](https://www.iso.org/standard/82075.html). Em trabalhos acadêmicos, cite-a com a entrada BibTeX abaixo:
 

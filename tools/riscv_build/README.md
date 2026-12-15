@@ -5,25 +5,25 @@
 Compila programas de teste bare-metal (C em `c/` e `c-sdram/`, assembly em `asm/`, `asm-sdram/` e `asm-hpm-reduced/`), roda de duas formas e reporta PASS ou FAIL.
 
 - **real**: todos os testes, numa FPGA de verdade por JTAG.
-- **sim**: todos os testes, numa simulação GHDL/cocotb, sem hardware; a RAM de um teste do tipo `memory` é reconstruída a partir das escritas no barramento que a simulação observa e comparada com o `golden.json`, a mesma conferência que a suíte real faz a partir de um dump por JTAG.
+- **sim**: todos os testes, numa simulação GHDL/cocotb, sem hardware; a memória de dados de um teste do tipo `memory` é reconstruída a partir das escritas no barramento que a simulação observa e comparada com o `golden.json`, a mesma conferência que a suíte real faz a partir de um dump por JTAG.
 
-As duas são dirigidas pelo [`riscv-tools`](https://github.com/insper-riscv/Tools), que as imagens `ci-*` e `dev_tools` da [Infra](https://github.com/insper-riscv/Infra) trazem; este repositório não guarda cópia dele. Esta pasta guarda só o que é específico dos testes: os arquivos `config*.yaml`, que estendem a configuração de plataforma que o `riscv-tools platform sync` gera a partir do submódulo [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V) (toolchain, mapa de memória, runtime, projeto do Quartus e topo de simulação), e o `uart_hardware_test.py`, o harness de host da UART física. O restante (compilar, programar e ler por JTAG, comparar a RAM com o golden, rodar a simulação) é código do `riscv-tools`, corrigido e estendido num lugar só.
+As duas são dirigidas pelo [`riscv-tools`](https://github.com/insper-riscv/Tools), que as imagens `ci-*` e `dev_tools` da [Infra](https://github.com/insper-riscv/Infra) trazem; este repositório não guarda cópia dele. Esta pasta guarda só o que é específico dos testes: os arquivos `config*.yaml`, que estendem a configuração de plataforma que o `riscv-tools platform sync` gera a partir do submódulo [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V) (toolchain, mapa de memória, runtime, projeto do Quartus e topo de simulação), e o `uart_hardware_test.py`, o harness de host da UART física. O restante (compilar, programar e ler por JTAG, comparar a memória de dados com o golden, rodar a simulação) é código do `riscv-tools`, corrigido e estendido num lugar só.
 
 ## 1. Configurações
 
 | Arquivo | Plataforma e programas |
 | :--- | :--- |
-| `config.yaml` | Plataforma `internal-mem` (ROM e RAM dentro da FPGA, topo `core_fpga_test`): os programas de `asm/` e `c/` |
+| `config.yaml` | Plataforma `internal-mem` (memória de instruções e memória de dados dentro da FPGA, topo `core_fpga_test`): os programas de `asm/` e `c/` |
 | `config.fpga-sim.yaml` | A mesma plataforma simulada com os modelos de memória do Quartus (`sim-fpga.yml`) |
 | `config.stepper-motor.yaml`, `config.stepper-motor-fpga-sim.yaml` | Os programas `stepper-motor` e `stepper-uart` de `c-stepper/`, no topo de simulação genérico e no topo de hardware, respectivamente |
-| `config.sdram-flash-regression.yaml` | Plataforma `de0-cv` (BOOT_MEMORY no núcleo, FLASH e SDRAM atrás das caches): os programas de `asm/` e `c/`, com os mesmos resultados da `internal-mem` |
-| `config.sdram-flash.yaml` | Plataforma `de0-cv`: os programas de `asm-sdram/` e `c-sdram/`, que usam a SDRAM e a FLASH |
-| `config.sdram-flash-lat*.yaml`, `config.sdram-flash-regression-lat*.yaml`, `config.sdram-flash-slow.yaml` | As duas anteriores com outras latências de FLASH, para a simulação |
+| `config.sdram-flash-regression.yaml` | Plataforma `de0-cv` (BOOT_MEMORY no núcleo, memória de instruções e SDRAM atrás das caches): os programas de `asm/` e `c/`, com os mesmos resultados da `internal-mem` |
+| `config.sdram-flash.yaml` | Plataforma `de0-cv`: os programas de `asm-sdram/` e `c-sdram/`, que usam a SDRAM e a memória de instruções |
+| `config.sdram-flash-lat*.yaml`, `config.sdram-flash-regression-lat*.yaml`, `config.sdram-flash-slow.yaml` | As duas anteriores com outras latências de memória de instruções, para a simulação |
 | `config.hpm-reduced.yaml`, `config.hpm-reduced-asm.yaml` | Simulação da `internal-mem` com 4 contadores de eventos de 40 bits, para `asm-hpm-reduced/` |
 | `config.boot-de0-cv.yaml`, `config.boot-de2-115.yaml` | Os programas de boot (`c-boot/`) nas plataformas `de0-cv` e `de2-115` |
 | `config.boot-seq-de0-cv.yaml`, `config.boot-seq-de2-115.yaml` | Os programas que passam, falham e travam de propósito (`c-boot-seq/`), rodados um de cada vez pelos estágios `boot-seq` do `tools/board/board_run.py` |
 | `config.sdram-flash-irq.yaml` | Plataforma `de0-cv`: os programas de `asm-irq/` |
-| `config.sdram-flash-update.yaml`, `config.sdram-flash-update-slow.yaml`, `config.sdram-flash-bank-b.yaml` | Os programas de atualização da FLASH (`c-sdram-update/`), com o chip rápido e o lento, e o programa da banca B (`c-sdram-bank-b/`) |
+| `config.sdram-flash-update.yaml`, `config.sdram-flash-update-slow.yaml`, `config.sdram-flash-bank-b.yaml` | Os programas de atualização da memória de instruções (`c-sdram-update/`), com o chip rápido e o lento, e o programa da banca B (`c-sdram-bank-b/`) |
 | `config.sdram-flash-hpm-reduced.yaml` | O `hpm-reduced` na placa, com o bitstream de 4 contadores |
 | `config.plic.yaml`, `config.plic-de0-cv.yaml` | Os programas de `asm-plic/` (plataforma `modular`) e de `asm-plic-de0-cv/` (simulação da `de0-cv`) |
 | `config.nano-*.yaml`, `config.lite-*.yaml`, `config.de2-115*.yaml` | Os programas de cada etapa das placas DE0-Nano, DE10-Lite e DE2-115 ([board-runner.md](../../docs/pt-br/testing/board-runner.md)) |
@@ -46,7 +46,7 @@ Dois comentários de cabeçalho opcionais o configuram:
 // RV32_EXT: M,A        // a ordem não importa: esta e "A,M" viram rv32ima.
 // RV32_TEST_KIND: unit          // padrão. Conferido só por `tohost` (PASS ou FAIL).
                                   // Compila para hardware real e para sim.
-// RV32_TEST_KIND: memory        // tohost mais um dump completo da RAM comparado com
+// RV32_TEST_KIND: memory        // tohost mais um dump completo da memória de dados comparado com
                                   // c/my-test/golden.json. Verificado em hardware real
                                   // (dump por JTAG) e em sim (escritas vistas no barramento).
 #include "rv32_test.h"
@@ -83,7 +83,7 @@ riscv-tools --config tools/riscv_build/config.sdram-flash-regression.yaml run \
 
 O `compile` percorre toda pasta `<name>/src.c` ou `<name>/src.S` das pastas de programa da configuração e escreve `build*/{real,sim}/manifest.json`; `--emit mif` e `--emit hex` compilam todos os testes, qualquer que seja o tipo, e anexam o `golden.json` de um teste `memory` à entrada do manifesto, que `run` e `sim` consomem. Os testes unitários de VHDL por entidade estão em [tests/python/README.md](../../tests/python/README.md).
 
-A execução na placa parte do que a SDRAM tiver, porque o host zera entre os programas só as palavras do protocolo `tohost` e `fromhost`. Um programa que lê uma palavra da RAM antes de escrevê-la zera essa palavra primeiro.
+A execução na placa parte do que a SDRAM tiver, porque o host zera entre os programas só as palavras do protocolo `tohost` e `fromhost`. Um programa que lê uma palavra da memória de dados antes de escrevê-la zera essa palavra primeiro.
 
 ## 4. Verificação Integrada da UART no Hardware
 
@@ -97,13 +97,13 @@ Por padrão o harness valida os quatro programas. Como guarda de consistência, 
 
 1. abre a porta serial em 115200 8N1 bruto e reprograma o `.sof` existente;
 2. envia `RX test\r\n`, exige o eco exato de nove bytes e `TOHOST=1`;
-3. troca as duas cópias da FLASH por `uart-tx.mif` por JTAG, reinicia pela boot memory e exige a saída exata `Hello, world!\r\n` e `TOHOST=1`;
+3. troca as duas cópias da memória de instruções por `uart-tx.mif` por JTAG, reinicia pela boot memory e exige a saída exata `Hello, world!\r\n` e `TOHOST=1`;
 4. carrega `uart-errors.mif`, enche o caminho de TX com os 17 bytes aceitos `A` a `Q` (um no transmissor físico e 16 na FIFO), rejeita um `X` a mais e exige o fluxo aceito exato seguido do prompt `R`; o firmware confere `TX_LEVEL`, `TX_DROPPED` e a limpeza por W1C;
 5. envia 17 bytes (`00` a `10`) sem deixar o firmware consumir o RX e exige `O`; o firmware prova que a FIFO de RX de 16 bytes manteve `00` a `0f` em ordem, descartou só `10`, reportou `RX_OVERRUN` e o limpou por W1C;
 6. envia uma rajada bruta de 32 bytes (`00` a `1f`) e exige o eco exato, o marcador final `P`, nenhuma flag de erro nova e `TOHOST=1`;
 7. carrega `uart-stdio.mif`, espera o `READY` do `printf`, envia a linha `UART 42` lida pelo `scanf` e exige `Hello, UART! value=42` e `TOHOST=1`.
 
-O eco gravado no bitstream roda primeiro porque deixa a CPU parada na boot memory, onde trocar a FLASH para os testes seguintes é seguro; reprogramar antes torna a sequência repetível a cada chamada. A seleção individual serve para diagnóstico:
+O eco gravado no bitstream roda primeiro porque deixa a CPU parada na boot memory, onde trocar a memória de instruções para os testes seguintes é seguro; reprogramar antes torna a sequência repetível a cada chamada. A seleção individual serve para diagnóstico:
 
 ```bash
 uv run --project ../Tools python tools/riscv_build/uart_hardware_test.py --test uart-echo
@@ -112,7 +112,7 @@ uv run --project ../Tools python tools/riscv_build/uart_hardware_test.py --test 
 uv run --project ../Tools python tools/riscv_build/uart_hardware_test.py --test uart-stdio
 ```
 
-Toda seleção ainda faz o bootstrap do eco antes de trocar a FLASH, e `all` é o padrão e reporta cada conferência explicitamente.
+Toda seleção ainda faz o bootstrap do eco antes de trocar a memória de instruções, e `all` é o padrão e reporta cada conferência explicitamente.
 
 Para exercitar dados de eco arbitrários mantendo o comprimento fixo do firmware:
 
@@ -160,8 +160,8 @@ As formas manuais de `real` e `sim-fpga` testam a versão do Insper-RISC-V (e do
 O `real.yml` roda em runners self-hosted com os rótulos `quartus` e `DE0-CV` ou `DE2-115`, e o `sim-fpga.yml` em um com o rótulo `quartus`. O runner fornece o Quartus em `/opt/altera_lite`, a placa no JTAG, o `uv` e o Docker. O GCC RISC-V é o da imagem `ci-elf`, e o `real.yml` pega o `riscv-tools` da `main` do [Tools](https://github.com/insper-riscv/Tools). A configuração genérica (conta de serviço, registro, unit do systemd, o segredo do disparo manual e a armadilha do autosuspend de USB do cabo JTAG) está no [RUNNER_SETUP.md](https://github.com/insper-riscv/Infra/blob/main/docs/pt-br/RUNNER_SETUP.md) da Infra. O que é específico dos testes:
 
 - o dispositivo JTAG é `@1: 5CE(BA4|FA4) (0x02B050DD)`, e o nome do cabo muda com a porta USB, então o `riscv-tools board select` acha a placa por esse IDCODE e pela porta USB do cabo;
-- o projeto do Quartus da plataforma `de0-cv` está em `Insper-RISC-V/src/cyclone-v/de0-cv`, com a porta de debug da SDRAM sobre Virtual JTAG, por onde o `riscv-tools` lê o veredito e a RAM e grava a FLASH;
-- o mapa de memória (BOOT_MEMORY, FLASH, SDRAM e as palavras `tohost` e `fromhost`) é o `platform.yaml` da plataforma, e o `riscv-tools check-memory-map` confere toda cópia dele.
+- o projeto do Quartus da plataforma `de0-cv` está em `Insper-RISC-V/src/cyclone-v/de0-cv`, com a porta de debug da SDRAM sobre Virtual JTAG, por onde o `riscv-tools` lê o veredito e a memória de dados e grava a memória de instruções;
+- o mapa de memória (BOOT_MEMORY, memória de instruções, SDRAM e as palavras `tohost` e `fromhost`) é o `platform.yaml` da plataforma, e o `riscv-tools check-memory-map` confere toda cópia dele.
 
 ---
 

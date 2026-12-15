@@ -23,7 +23,7 @@ Um programa ligado com outro linker script ou outro startup pode quebrar um dos 
 
 | Violação | Efeito |
 | :--- | :--- |
-| `.sdata` fora do intervalo de cópia | O global fica com o conteúdo que a RAM tiver |
+| `.sdata` fora do intervalo de cópia | O global fica com o conteúdo que a memória de dados tiver |
 | `gp` sem inicializar | Todo acesso relativo a ele vai para um endereço arbitrário |
 
 O resultado visível pode ser um programa que nunca escreve o veredito, porque o tratador de trap que a BOOT instala prende o núcleo num laço.
@@ -35,7 +35,7 @@ Os comandos abaixo, sobre o `.elf` que o `riscv-tools compile` deixa na pasta de
 | Comando | O que procurar |
 | :--- | :--- |
 | `riscv32-unknown-elf-nm build/real/<teste>.elf \| grep __global_pointer` | O valor que `gp` deve ter |
-| `riscv32-unknown-elf-readelf -S build/real/<teste>.elf \| grep -E "data\|bss"` | Endereço e tamanho de `.data` e `.bss` na RAM, e nenhuma seção de dados fora delas |
+| `riscv32-unknown-elf-readelf -S build/real/<teste>.elf \| grep -E "data\|bss"` | Endereço e tamanho de `.data` e `.bss` na memória de dados, e nenhuma seção de dados fora delas |
 
 O teste `data-init-byte` (`c/data-init-byte/src.c`) isola o caso de um único byte inicializado em `.data`.
 

@@ -7,7 +7,7 @@ Compiles bare-metal test programs (C under `c/` and `c-sdram/`, assembly under
 
 - **real**: every test, on an actual FPGA over JTAG.
 - **sim**: every test, in a GHDL/cocotb simulation, no hardware
-  needed; a `memory`-kind test's RAM is reconstructed from the bus
+  needed; a `memory`-kind test's data memory is reconstructed from the bus
   writes the simulation observes and compared against `golden.json`,
   the same check the real suite does from a JTAG dump.
 
@@ -18,24 +18,24 @@ repository holds no copy of it. This folder only holds what is specific to the t
 generates from the [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V) submodule
 (toolchain, memory map, runtime, Quartus project and simulation top), and `uart_hardware_test.py`,
 the host harness of the physical UART. Everything else (compiling, JTAG programming and readback,
-RAM-versus-golden comparison, running the simulation) is `riscv-tools` code, fixed and extended
+data memory-versus-golden comparison, running the simulation) is `riscv-tools` code, fixed and extended
 in one place instead of drifting between copies.
 
 ## 1. Configurations
 
 | File | Platform and programs |
 | :--- | :--- |
-| `config.yaml` | `internal-mem` platform (ROM and RAM inside the FPGA, `core_fpga_test` top): the programs of `asm/` and `c/` |
+| `config.yaml` | `internal-mem` platform (instruction memory and data memory inside the FPGA, `core_fpga_test` top): the programs of `asm/` and `c/` |
 | `config.fpga-sim.yaml` | The same platform simulated with the Quartus memory models (`sim-fpga.yml`) |
 | `config.stepper-motor.yaml`, `config.stepper-motor-fpga-sim.yaml` | The `stepper-motor` and `stepper-uart` programs of `c-stepper/`, respectively on the generic simulation top and the hardware top |
-| `config.sdram-flash-regression.yaml` | `de0-cv` platform (BOOT_MEMORY in the core, FLASH and SDRAM behind the caches): the programs of `asm/` and `c/`, with the same results as `internal-mem` |
-| `config.sdram-flash.yaml` | `de0-cv` platform: the programs of `asm-sdram/` and `c-sdram/`, which use the SDRAM and the FLASH |
-| `config.sdram-flash-lat*.yaml`, `config.sdram-flash-regression-lat*.yaml`, `config.sdram-flash-slow.yaml` | The two above with other FLASH latencies, for the simulation |
+| `config.sdram-flash-regression.yaml` | `de0-cv` platform (BOOT_MEMORY in the core, instruction memory and SDRAM behind the caches): the programs of `asm/` and `c/`, with the same results as `internal-mem` |
+| `config.sdram-flash.yaml` | `de0-cv` platform: the programs of `asm-sdram/` and `c-sdram/`, which use the SDRAM and the instruction memory |
+| `config.sdram-flash-lat*.yaml`, `config.sdram-flash-regression-lat*.yaml`, `config.sdram-flash-slow.yaml` | The two above with other instruction memory latencies, for the simulation |
 | `config.hpm-reduced.yaml`, `config.hpm-reduced-asm.yaml` | `internal-mem` simulation with 4 event counters of 40 bits, for `asm-hpm-reduced/` |
 | `config.boot-de0-cv.yaml`, `config.boot-de2-115.yaml` | The boot programs (`c-boot/`) on the `de0-cv` and `de2-115` platforms |
 | `config.boot-seq-de0-cv.yaml`, `config.boot-seq-de2-115.yaml` | The programs that pass, fail and hang on purpose (`c-boot-seq/`), run one at a time by the `boot-seq` stages of `tools/board/board_run.py` |
 | `config.sdram-flash-irq.yaml` | `de0-cv` platform: the programs of `asm-irq/` |
-| `config.sdram-flash-update.yaml`, `config.sdram-flash-update-slow.yaml`, `config.sdram-flash-bank-b.yaml` | The FLASH update programs (`c-sdram-update/`), with the fast and the slow chip, and the bank B program (`c-sdram-bank-b/`) |
+| `config.sdram-flash-update.yaml`, `config.sdram-flash-update-slow.yaml`, `config.sdram-flash-bank-b.yaml` | The instruction memory update programs (`c-sdram-update/`), with the fast and the slow chip, and the bank B program (`c-sdram-bank-b/`) |
 | `config.sdram-flash-hpm-reduced.yaml` | `hpm-reduced` on the board, with the bitstream of 4 counters |
 | `config.plic.yaml`, `config.plic-de0-cv.yaml` | The programs of `asm-plic/` (`modular` platform) and of `asm-plic-de0-cv/` (`de0-cv` simulation) |
 | `config.nano-*.yaml`, `config.lite-*.yaml`, `config.de2-115*.yaml` | The programs of each stage of the DE0-Nano, DE10-Lite and DE2-115 boards ([board-runner.md](../../docs/en/testing/board-runner.md)) |
@@ -59,7 +59,7 @@ Two optional header comments configure it:
 // RV32_EXT: M,A        // order doesn't matter: both this and "A,M" become rv32ima.
 // RV32_TEST_KIND: unit          // default. Checked via `tohost` (PASS or FAIL)
                                   // alone. Builds for both real hardware and sim.
-// RV32_TEST_KIND: memory        // tohost + a full RAM dump compared against
+// RV32_TEST_KIND: memory        // tohost + a full data memory dump compared against
                                   // c/my-test/golden.json. Verified on both
                                   // real hardware (JTAG dump) and sim (bus-
                                   // snooped writes).
@@ -111,7 +111,7 @@ which `run`/`sim` then consume. The per-entity VHDL unit tests are documented in
 [tests/python/README.md](../../tests/python/README.md).
 
 The board run starts from whatever the SDRAM holds, because the host zeroes only the words of the
-`tohost`/`fromhost` protocol between programs. A program that reads a RAM word before writing it must
+`tohost`/`fromhost` protocol between programs. A program that reads a data memory word before writing it must
 clear that word first.
 
 ## 4. Integrated UART hardware check
@@ -134,7 +134,7 @@ checks that `quartus/init.mif` is byte-for-byte identical to the compiled
 
 1. opens the serial port in raw 115200 8N1 and reprograms the existing `.sof`;
 2. sends `RX test\r\n`, requires the exact nine-byte echo and `TOHOST=1`;
-3. replaces both FLASH copies with `uart-tx.mif` over JTAG, restarts through
+3. replaces both instruction memory copies with `uart-tx.mif` over JTAG, restarts through
    the boot memory, and requires the exact `Hello, world!\r\n` output plus
    `TOHOST=1`;
 4. loads `uart-errors.mif`, fills the TX path with the 17 accepted bytes `A`
@@ -152,7 +152,7 @@ checks that `quartus/init.mif` is byte-for-byte identical to the compiled
    `TOHOST=1`.
 
 Running the baked-in echo first is intentional: it leaves the CPU parked in
-the boot memory, where replacing FLASH for the later tests is safe. Reprogramming
+the boot memory, where replacing instruction memory for the later tests is safe. Reprogramming
 first makes the whole sequence repeatable on every invocation. Individual
 selection is available for diagnostics:
 
@@ -163,7 +163,7 @@ uv run --project ../Tools python tools/riscv_build/uart_hardware_test.py --test 
 uv run --project ../Tools python tools/riscv_build/uart_hardware_test.py --test uart-stdio
 ```
 
-Every selection still performs the echo bootstrap before replacing FLASH;
+Every selection still performs the echo bootstrap before replacing instruction memory;
 `all` is the default and reports each check explicitly.
 
 To exercise arbitrary echo data while keeping the firmware's fixed length:
@@ -259,9 +259,9 @@ of Infra. What is specific to the tests:
 - the JTAG device is `@1: 5CE(BA4|FA4) (0x02B050DD)`, and the cable name changes with the USB port, so
   `riscv-tools board select` finds the board by that IDCODE and the USB port of the cable;
 - the Quartus project of the `de0-cv` platform is in `Insper-RISC-V/src/cyclone-v/de0-cv`, with the
-  SDRAM debug port over Virtual JTAG, through which `riscv-tools` reads the verdict and the RAM and
-  writes the FLASH;
-- the memory map (BOOT_MEMORY, FLASH, SDRAM, and the `tohost` and `fromhost` words) is the
+  SDRAM debug port over Virtual JTAG, through which `riscv-tools` reads the verdict and the data memory and
+  writes the instruction memory;
+- the memory map (BOOT_MEMORY, instruction memory, SDRAM, and the `tohost` and `fromhost` words) is the
   `platform.yaml` of the platform, and `riscv-tools check-memory-map` checks every copy of it.
 
 ---

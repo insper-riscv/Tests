@@ -16,11 +16,11 @@ Without `--stages`, the runner runs the DE0-CV stages, because a session locks o
 | `de0-nano-regression`, `de0-nano-sdram` | `de0-nano` | `config.nano-regression.yaml`, `config.nano-sdram.yaml` | Those of `asm/`, `c/`, `asm-sdram/` and `c-sdram/` that the RV32I profile with Zicsr and Zifencei supports |
 | `de10-lite-regression`, `de10-lite-sdram`, `de10-lite-irq` | `de10-lite` | `config.lite-regression.yaml`, `config.lite-sdram.yaml`, `config.lite-irq.yaml` | The same programs as the DE0-CV, on the full profile |
 | `de2-115` | `de2-115` | `config.de2-115.yaml` | The programs of `asm-sdram/` and `c-sdram/` with the NOR FLASH and the 32-bit SDRAM |
-| `de2-115-n2` | `de2-115` | `config.de2-115-n2.yaml` | The programs of `asm-sdram/` and `c-sdram/` that fit the 128 KiB emulated RAM, without those of the 16 MB SDRAM window |
+| `de2-115-n2` | `de2-115` | `config.de2-115-n2.yaml` | The programs of `asm-sdram/` and `c-sdram/` that fit the 128 KiB emulated data memory, without those of the 16 MB SDRAM window |
 | `boot`, `boot-seq` | `de0-cv` | `config.boot-de0-cv.yaml`, `config.boot-seq-de0-cv.yaml` | The boot programs of `c-boot/` and the ten-test sequence of `c-boot-seq/`, run one at a time ([boot-per-profile.md](boot-per-profile.md)) |
 | `boot-de2-115`, `boot-seq-de2-115` | `de2-115` | `config.boot-de2-115.yaml`, `config.boot-seq-de2-115.yaml` | The same as on the DE0-CV, on the DE2-115 |
 
-`uart-echo`, `uart-tx`, `uart-errors` and `uart-stdio` use the UART pins, which the boards do not have wired. The `regression`, `de0-nano-regression` and `de10-lite-regression` stages leave out the first three, and `regression` also `uart-stdio` and `trap-misaligned-ldst`: the core of the DE0-CV has Zicclsm, and a misaligned access outside the RAM gives a cause other than the one of the golden. `hex-id` pauses for a person to read the display, so the runner gives it a 90 s timeout.
+`uart-echo`, `uart-tx`, `uart-errors` and `uart-stdio` use the UART pins, which the boards do not have wired. The `regression`, `de0-nano-regression` and `de10-lite-regression` stages leave out the first three, and `regression` also `uart-stdio` and `trap-misaligned-ldst`: the core of the DE0-CV has Zicclsm, and a misaligned access outside the data memory gives a cause other than the one of the golden. `hex-id` pauses for a person to read the display, so the runner gives it a 90 s timeout.
 
 ## 2. Subcommands
 
@@ -30,7 +30,7 @@ Without `--stages`, the runner runs the DE0-CV stages, because a session locks o
 | `run` | machine with Quartus and the cable | selects the board through JTAG and takes its lock, programs the `.sof`, runs the stages and writes `results-<host>.json` |
 | `act` | machine with Quartus and the cable | selects and locks the board, programs the `.sof` and runs `certify-board --skip-build` on the ELFs already built |
 
-The `RISCV_TOOLS` variable gives the `riscv-tools` command, for example `uv run --project <Tools-clone> riscv-tools`. The runner keeps no IDCODE or lock name. `riscv-tools board lock` finds the board by the IDCODE of the chain and the USB port of the cable (package `Insper-RISC-V/boards/<board>`, with the board of the stage), never by the cable name; the chosen cable goes to `quartus_pgm` and, through `--cable`, to the child `riscv-tools`. See the `board` module of Tools.
+The `RISCV_TOOLS` variable gives the `riscv-tools` command, for example `uv run --project <Tools-clone> riscv-tools`. The runner keeps no IDCODE or lock name. `riscv-tools board lock` finds the board by the IDCODE of the chain and the USB port of the cable (package `Insper-RISC-V/Platform/boards/<board>`, with the board of the stage), never by the cable name; the chosen cable goes to `quartus_pgm` and, through `--cable`, to the child `riscv-tools`. See the `board` module of Tools.
 
 ## 3. Two boards in parallel
 
@@ -57,7 +57,7 @@ python3 tools/board/board_run.py act --host "$(hostname -s)" --part 1/2 --sof de
 
 | Stage | Programs | Driving |
 | :--- | :--- | :--- |
-| `update` | `flash-update`, `flash-update-interrupted` and `update-new` | Clears the survivor word of the SDRAM and `tohost`, writes the program to the FLASH, sends the image of bank B over the UART (`flash-image send`) and checks `stdout` against `uart_expected.txt`. `update-new` runs alone, written to bank B |
+| `update` | `flash-update`, `flash-update-interrupted` and `update-new` | Clears the survivor word of the SDRAM and `tohost`, writes the program to the instruction memory, sends the image of bank B over the UART (`flash-image send`) and checks `stdout` against `uart_expected.txt`. `update-new` runs alone, written to bank B |
 | `plic` | `plic-flash` | Runs with the UART console attached, which drains the transmit queue |
 
 ```bash
@@ -67,7 +67,7 @@ RISCV_TOOLS="uv run --project ../Tools riscv-tools" \
 
 `hpm-reduced` (`config.sdram-flash-hpm-reduced.yaml`) needs the reduced bitstream, with 4 counters of 40 bits, and fails on the full one. It is compiled with `quartus_sh -t de0-cv_synth.tcl 1 HPM_COUNTERS=4 HPM_WIDTH=40` and run with `riscv-tools --config tools/riscv_build/config.sdram-flash-hpm-reduced.yaml run --skip-reconfigure --skip-recompile`, after programming the reduced `.sof`.
 
-On the DE0-CV the FLASH is a window of the SDRAM and is written through the debug port (`quartus.rom_write_method: sdram_debug`), which holds the core during the write, checks the CRC-32 and releases it. That port is Virtual JTAG instance 3 (`quartus.sdram_debug_instance`).
+On the DE0-CV the instruction memory is a window of the SDRAM and is written through the debug port (`quartus.instr_write_method: sdram_debug`), which holds the core during the write, checks the CRC-32 and releases it. That port is Virtual JTAG instance 3 (`quartus.sdram_debug_instance`).
 
 ## 6. Other boards
 
@@ -96,7 +96,7 @@ The file `include-<platform>/rv32_platform.h` of each platform repeats the map o
 | Command | What it checks |
 | :--- | :--- |
 | `riscv-tools platform sync --prefix Insper-RISC-V --check --source <platform config.yaml> --output tools/riscv_build/config.platform-<platform>.yaml` | The generated config is what the platform produces |
-| `make check-headers` | Each address macro (`RV32_RAM_BASE`, `RV32_RAM_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, `RV32_FROMHOST`, `RV32_UART_BASE`, `RV32_FLASH_CTRL_BASE`, `RV32_CLINT_BASE`, `RV32_PLIC_BASE` and the FLASH banks) is worth what the `platform.yaml` of the platform defines |
+| `make check-headers` | Each address macro (`RV_DATA_BASE`, `RV_DATA_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, `RV32_FROMHOST`, `RV32_UART_BASE`, `RV32_FLASH_CTRL_BASE`, `RV32_CLINT_BASE`, `RV32_PLIC_BASE` and the instruction memory banks) is worth what the `platform.yaml` of the platform defines |
 
 The header check reads the map with the same reader as `riscv-tools check-memory-map` and uses `tools/headers/headers.json` to tie each `include-*` folder to its `platform.yaml`. It also runs in the host tests (`tests/host/test_platform_headers.py`). With `make check-headers ARGS=--write` the divergent values are rewritten in the header.
 

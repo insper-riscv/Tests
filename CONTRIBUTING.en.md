@@ -28,7 +28,7 @@ The programs run in the hosted picolibc environment, and `riscv-tools` passes th
 | Warnings | `-Wall -Wextra -Werror`, without `-Wpedantic`; no warning is accepted |
 | Headers | The standard guarantees in a freestanding environment only `<float.h>`, `<iso646.h>`, `<limits.h>`, `<stdalign.h>`, `<stdarg.h>`, `<stdbit.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdint.h>`, and `<stdnoreturn.h>` (clause 4); `<stdio.h>` and `<stdlib.h>` come from picolibc and only the programs that test the library include them |
 | Naming | Identifiers in English with `snake_case`, constants and macros in `UPPER_SNAKE_CASE`, types with the `_t` suffix |
-| Compiler extension | The only one accepted is `__asm__`, restricted to instructions C cannot express (CSR reads, `fence.i`, and the `lh`, `lhu`, `sh`, `lw`, and `sw` that the test measures) and to the FLASH update routine, always with a comment; for the end of an unreachable path, use `unreachable()` from `<stddef.h>` |
+| Compiler extension | The only one accepted is `__asm__`, restricted to instructions C cannot express (CSR reads, `fence.i`, and the `lh`, `lhu`, `sh`, `lw`, and `sw` that the test measures) and to the instruction memory update routine, always with a comment; for the end of an unreachable path, use `unreachable()` from `<stddef.h>` |
 
 The reference standard is [ISO/IEC 9899:2024](https://www.iso.org/standard/82075.html). In academic work, cite it with the BibTeX entry below:
 

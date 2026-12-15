@@ -22,15 +22,15 @@
 | Programa | Motivo |
 | :--- | :--- |
 | `uart-echo`, `uart-tx`, `uart-errors`, `uart-stdio` | Usam os pinos físicos da UART, que as placas não têm ligados; é o único teste que pode falhar na placa |
-| `asm-plic/` (`plic-timer`, `plic-switches`, `plic-keys`, `plic-uart`, `plic-uart-jtag`, `plic-priority`) | Usam o temporizador, as GPIO e a UART de pinos da plataforma `modular`, que o topo da placa não tem; a placa só tem as fontes `UART_JTAG` e `FLASH`, e o `plic-uart-jtag` e o `plic-priority` dependem de um hospedeiro de latência de ciclos (`fromhost`), que o JTAG da placa não oferece |
+| `asm-plic/` (`plic-timer`, `plic-switches`, `plic-keys`, `plic-uart`, `plic-uart-jtag`, `plic-priority`) | Usam o temporizador, as GPIO e a UART de pinos da plataforma `modular`, que o topo da placa não tem; a placa só tem as fontes `UART_JTAG` e `memória de instruções`, e o `plic-uart-jtag` e o `plic-priority` dependem de um hospedeiro de latência de ciclos (`fromhost`), que o JTAG da placa não oferece |
 
 ## 4. Falhas e causas encontradas no caminho
 
 | Programa | Sintoma | Causa | Correção |
 | :--- | :--- | :--- | :--- |
 | `hex-id` | TIMEOUT com o timeout de 15 s | As pausas para uma pessoa ler o display somam mais de 15 s | O runner dá 90 s ao programa |
-| `irq-masked`, `irq-wfi`, `irq-mepc-precise` | TIMEOUT ou FAIL ao rodar em sequência | Com a regravação da FLASH pelo editor de memória, a placa reiniciava o programa sem resetar o núcleo nem o CLINT, e o programa seguinte herdava `mie`, `mstatus.MIE` e `mtimecmp`; além disso o `mtime` conta a 1 MHz, e não a cada ciclo como o modelo | `RVIRQ_INIT` no início de cada programa e `RV32_PRECISE_ADDS` e laço de espera em `irq-wfi`; a simulação continua com 7 de 7. Com o carregador JTAG da FLASH, cada troca de programa reinicia o núcleo, o CLINT e o PLIC |
-| `flash-update`, `flash-update-interrupted` | O `riscv-tools run` não envia a imagem da banca B pela UART, e a placa não zera a SDRAM entre programas (a palavra de sobrevivência ficava em `UPDATING`) | Nenhuma falha no hardware; falta de condução | O `board_update.py` zera a palavra, grava a FLASH inteira (banca B zerada, inválida), envia a imagem e confere o `stdout` |
+| `irq-masked`, `irq-wfi`, `irq-mepc-precise` | TIMEOUT ou FAIL ao rodar em sequência | Com a regravação da memória de instruções pelo editor de memória, a placa reiniciava o programa sem resetar o núcleo nem o CLINT, e o programa seguinte herdava `mie`, `mstatus.MIE` e `mtimecmp`; além disso o `mtime` conta a 1 MHz, e não a cada ciclo como o modelo | `RVIRQ_INIT` no início de cada programa e `RV32_PRECISE_ADDS` e laço de espera em `irq-wfi`; a simulação continua com 7 de 7. Com o carregador JTAG da memória de instruções, cada troca de programa reinicia o núcleo, o CLINT e o PLIC |
+| `flash-update`, `flash-update-interrupted` | O `riscv-tools run` não envia a imagem da banca B pela UART, e a placa não zera a SDRAM entre programas (a palavra de sobrevivência ficava em `UPDATING`) | Nenhuma falha no hardware; falta de condução | O `board_update.py` zera a palavra, grava a memória de instruções inteira (banca B zerada, inválida), envia a imagem e confere o `stdout` |
 | `plic-flash` | FAIL(9) na parte C | O console que esvazia a UART sobre JTAG liga segundos depois do programa, e o `WAIT_COUNT` desistia em cerca de 60 ms | `RVPLIC_WAIT_POLLS` no cabeçalho de `include-plic-de0-cv`, com cerca de 16 s |
 
 ## 5. Veredito por programa
@@ -208,7 +208,7 @@ O bitstream da frente de frequência (Insper-RISC-V `a612e9c`, núcleo e busca a
 | `irq` | 13 | 13 | 0 | 0 |
 | Total | 161 | 161 | 0 | 0 |
 
-Uma rodada anterior, com o RTL que ainda trazia o atributo `maxfan` e os testes antigos, deu 159 de 161: `clint-mtip` (código 2) esperava o `mip` logo depois da escrita no `msip`, e as linhas de interrupção agora entram no núcleo por um registrador; `flash-const` esperava que o store na FLASH fosse ignorado, e o núcleo com falhas de acesso o recusa com `mcause` 7. Os dois programas foram ajustados (`c990ab0`) e passam na simulação e na placa. Os ELFs do ACT4 não foram rodados nesta sessão.
+Uma rodada anterior, com o RTL que ainda trazia o atributo `maxfan` e os testes antigos, deu 159 de 161: `clint-mtip` (código 2) esperava o `mip` logo depois da escrita no `msip`, e as linhas de interrupção agora entram no núcleo por um registrador; `flash-const` esperava que o store na memória de instruções fosse ignorado, e o núcleo com falhas de acesso o recusa com `mcause` 7. Os dois programas foram ajustados (`c990ab0`) e passam na simulação e na placa. Os ELFs do ACT4 não foram rodados nesta sessão.
 
 ## 7. Projeto gerado pelo `board generate`
 

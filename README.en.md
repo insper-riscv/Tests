@@ -13,10 +13,10 @@ Each program checks its own result and reports whether it passed. The [`riscv-to
 | Folder | What it tests |
 | :--- | :--- |
 | `asm/`, `c/` | Instructions, extensions and C library; this is the common suite |
-| `asm-sdram/`, `c-sdram/` | SDRAM and FLASH behind the caches |
+| `asm-sdram/`, `c-sdram/` | SDRAM and instruction memory behind the caches |
 | `asm-irq/`, `asm-plic/`, `asm-plic-de0-cv/` | Interrupts, access faults and the external interrupt controller (PLIC) |
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | Startup of each core profile and the test sequence on the board |
-| `c-sdram-update/`, `c-sdram-bank-b/` | Update over UART of the program stored in the FLASH |
+| `c-sdram-update/`, `c-sdram-bank-b/` | Update over UART of the program stored in the instruction memory |
 | `c-stepper/` | Stepper motor wired to the general purpose pins |
 | `asm-hpm-reduced/` | Core with fewer event counters |
 

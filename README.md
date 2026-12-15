@@ -13,10 +13,10 @@ Cada programa confere o próprio resultado e informa se passou. O pacote [`riscv
 | Pasta | O que testa |
 | :--- | :--- |
 | `asm/`, `c/` | Instruções, extensões e biblioteca C; é a suíte comum |
-| `asm-sdram/`, `c-sdram/` | SDRAM e FLASH atrás das caches |
+| `asm-sdram/`, `c-sdram/` | SDRAM e memória de instruções atrás das caches |
 | `asm-irq/`, `asm-plic/`, `asm-plic-de0-cv/` | Interrupções, falhas de acesso e o controlador de interrupções externas (PLIC) |
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | Inicialização de cada perfil do núcleo e a sequência de testes na placa |
-| `c-sdram-update/`, `c-sdram-bank-b/` | Atualização pela UART do programa gravado na FLASH |
+| `c-sdram-update/`, `c-sdram-bank-b/` | Atualização pela UART do programa gravado na memória de instruções |
 | `c-stepper/` | Motor de passo ligado aos pinos de uso geral |
 | `asm-hpm-reduced/` | Núcleo com menos contadores de eventos |
 

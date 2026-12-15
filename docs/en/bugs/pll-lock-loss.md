@@ -21,7 +21,7 @@ A healthy `jtagconfig` guarantees only layer 1. Layer 2 stays dead when the inte
 
 ## 3. Cause chain
 
-The top of the `internal-mem` platform (`core_fpga_test.vhd`) derives all the clocks of the design (`pll_clk_if`, `pll_clk_idexmem`, `pll_clk_wb`) from a single PLL, and the core uses `pll_clk_idexmem`. The core reset, which also joins the `flash_halt` signal of the FLASH loader, is:
+The top of the `internal-mem` platform (`core_fpga_test.vhd`) derives all the clocks of the design (`pll_clk_if`, `pll_clk_idexmem`, `pll_clk_wb`) from a single PLL, and the core uses `pll_clk_idexmem`. The core reset, which also joins the `flash_halt` signal of the instruction memory loader, is:
 
 ```vhdl
 core_reset <= (not pll_locked) or (not i_fpga_reset_n) or flash_halt;

@@ -42,7 +42,7 @@ These documents live in the Insper-RISC-V repository.
 | [Memory](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/memoria.md) | Memory map and architecture |
 | [Runtime](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/runtime.md) | C runtime, standard output and Spike |
 | [Boot](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/boot.md) | State of the core up to `main` |
-| [Program update](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/atualizacao-de-programa.md) | Rewriting the FLASH over JTAG |
+| [Program update](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/atualizacao-de-programa.md) | Rewriting the instruction memory over JTAG |
 | [Simulation](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/guide/simulacao.md) | Hardware top with the Quartus memories |
 | [Stepper motor](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/en/platform/stepper-motor.md) | Motor wiring and test program |
 | [riscv-tools](https://github.com/insper-riscv/Tools/blob/main/README.en.md) | Reference of each subcommand |

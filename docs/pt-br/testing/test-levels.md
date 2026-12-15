@@ -28,7 +28,7 @@ Três termos aparecem ao longo do texto.
 
 ## 2. Nível 0, consistência estática
 
-O mapa de memória (onde ficam a boot memory, a FLASH, a RAM e as palavras reservadas) é copiado à mão em muitos lugares: configuração dos testes, flags do linker, boot memory, runtime, constantes do VHDL do core, IPs de memória e testbench. O `platform.yaml` de cada plataforma é a fonte de verdade, e `check-memory-map` confere cada cópia contra ele, para as plataformas `internal-mem` e `de0-cv`. `check-paths` confere que todo caminho listado no manifesto existe.
+O mapa de memória (onde ficam a boot memory, a memória de instruções, a memória de dados e as palavras reservadas) é copiado à mão em muitos lugares: configuração dos testes, flags do linker, boot memory, runtime, constantes do VHDL do core, IPs de memória e testbench. O `platform.yaml` de cada plataforma é a fonte de verdade, e `check-memory-map` confere cada cópia contra ele, para as plataformas `internal-mem` e `de0-cv`. `check-paths` confere que todo caminho listado no manifesto existe.
 
 | | |
 | :--- | :--- |
@@ -55,7 +55,7 @@ Cada bloco VHDL tem um testbench em Python (cocotb) que dirige as portas diretam
 | Repositório | Blocos testados |
 | :--- | :--- |
 | Core | banco de registradores, ALU, decodificadores, extensores, unidade de controle, unidades de hazard e de forwarding, estágios e registradores do pipeline, e o core com cada extensão |
-| Memory | RAM e ROM, memória em bloco, o sistema SDRAM (controlador, ponte e modelo do chip), o autoteste (BIST) com e sem registradores nos pinos, as caches, as pontes AXI, a FLASH e a porta de debug JTAG |
+| Memory | Memórias de dados e de instruções, memória em bloco, o sistema SDRAM (controlador, ponte e modelo do chip), o autoteste (BIST) com e sem registradores nos pinos, as caches, as pontes AXI, a memória de instruções e a porta de debug JTAG |
 | Peripherals | cada periférico (entre eles GPIO, TIMER, CLINT, PLIC, UART, SPI, I2C, display e vídeo) |
 | Insper-RISC-V | os topos das plataformas e o barramento externo (interconnect e JTAG) |
 
@@ -70,7 +70,7 @@ Os testes da SDRAM rodam contra um modelo do chip que **aborta a simulação** e
 
 ## 5. Nível 3, programa no core completo
 
-O topo de simulação reúne o core, a boot memory e a FLASH, e roda a suíte de programas em assembly e em C. O fluxo de cada programa tem dois passos.
+O topo de simulação reúne o core, a boot memory e a memória de instruções, e roda a suíte de programas em assembly e em C. O fluxo de cada programa tem dois passos.
 
 1. `riscv-tools compile --emit hex` compila o programa com o GCC RISC-V (picolibc) e gera as imagens de memória.
 2. `riscv-tools sim` carrega a imagem, roda o core até o programa escrever o veredito no `tohost` e compara o resultado com o golden.
@@ -94,7 +94,7 @@ A regressão completa roda os níveis 3 e 4 em uma execução, com a verificaç�
 
 ## 6. Nível 4, plataforma com SDRAM
 
-A plataforma `de0-cv` usa a SDRAM de 64 MB do chip como FLASH e como RAM do core (32 MiB cada uma), atrás das caches, através da ponte, do árbitro e do controlador, com o modelo do chip do nível 2. Há duas suítes.
+A plataforma `de0-cv` usa a SDRAM de 64 MB do chip como memória de instruções e como memória de dados do core (32 MiB cada uma), atrás das caches, através da ponte, do árbitro e do controlador, com o modelo do chip do nível 2. Há duas suítes.
 
 | Suíte | Configuração | O que roda | Veredito |
 | :--- | :--- | :--- | :--- |

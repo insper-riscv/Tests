@@ -21,7 +21,7 @@ Um `jtagconfig` saudável garante só a camada 1. A camada 2 fica morta quando o
 
 ## 3. Cadeia de causa
 
-O topo da plataforma `internal-mem` (`core_fpga_test.vhd`) deriva todos os clocks do design (`pll_clk_if`, `pll_clk_idexmem`, `pll_clk_wb`) de um único PLL, e o core usa `pll_clk_idexmem`. O reset do core, que também junta o sinal `flash_halt` do carregador da FLASH, é:
+O topo da plataforma `internal-mem` (`core_fpga_test.vhd`) deriva todos os clocks do design (`pll_clk_if`, `pll_clk_idexmem`, `pll_clk_wb`) de um único PLL, e o core usa `pll_clk_idexmem`. O reset do core, que também junta o sinal `flash_halt` do carregador da memória de instruções, é:
 
 ```vhdl
 core_reset <= (not pll_locked) or (not i_fpga_reset_n) or flash_halt;

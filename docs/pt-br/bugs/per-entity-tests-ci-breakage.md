@@ -19,13 +19,13 @@ Uma entrada com `"skip": true` e um `"skip_reason"` fica fora da varredura compl
 
 ## 3. Por que o grupo `instructions` está pulado
 
-O topo de simulação instancia duas memórias de instrução, uma para a BOOT_MEMORY (generic `boot_memory_file`) e outra para a FLASH (generic `rom_file`). As dez entradas do grupo só passam `ROM_FILE`. A BOOT_MEMORY usa então o valor padrão da entidade, `default.hex`, que não existe, e a elaboração falha antes de qualquer teste.
+O topo de simulação instancia duas memórias de instrução, uma para a BOOT_MEMORY (generic `boot_memory_file`) e outra para a memória de instruções (generic `rom_file`). As dez entradas do grupo só passam `ROM_FILE`. A BOOT_MEMORY usa então o valor padrão da entidade, `default.hex`, que não existe, e a elaboração falha antes de qualquer teste.
 
 Passar `boot_memory_file` faria a elaboração passar, mas os testes seguiriam errados.
 
 | Suposição dos testes | O que o hardware faz |
 | :--- | :--- |
-| O reset executa o conteúdo de `rom_file` a partir do endereço 0 | O reset entra pela BOOT_MEMORY, e a FLASH começa em `0x1000` |
+| O reset executa o conteúdo de `rom_file` a partir do endereço 0 | O reset entra pela BOOT_MEMORY, e a memória de instruções começa em `0x1000` |
 | O PC da instrução $n$ é $4n$, sem bolhas | O salto da BOOT_MEMORY desloca o PC e acrescenta bolhas |
 | O topo tem a porta `CLK` | A porta de clock do topo é `i_clk` |
 
@@ -34,7 +34,7 @@ Passar `boot_memory_file` faria a elaboração passar, mas os testes seguiriam e
 Cada um dos dez testes precisa de três itens.
 
 1. Uma imagem real em `boot_memory_file`, ou um stub mínimo que só salta para `0x1000`.
-2. O `.hex` do teste gerado de novo, posicionado a partir da base da FLASH.
+2. O `.hex` do teste gerado de novo, posicionado a partir da base da memória de instruções.
 3. O módulo Python reescrito com os nomes de portas e sinais atuais e com as contas de PC e de ciclos incluindo o atraso do boot.
 
 A arquitetura de memória e o boot estão descritos na [documentação de memória do Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/platform/memoria.md).
