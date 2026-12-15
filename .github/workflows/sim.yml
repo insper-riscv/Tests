@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
   pull_request:
+    # `closed` so cancela a execucao do PR mesclado ou fechado (os jobs sao pulados): uma execucao ainda na
+    # fila dos runners self-hosted nao ocupa o lugar das que importam.
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 # Um PR por grupo (numero do PR) e a main por ref; uma nova execucao cancela a anterior.
@@ -26,6 +29,7 @@ jobs:
   # depends on the board, and the manual simulation with the FPGA (workflow sim-fpga).
   reuse:
     name: "CI: Reuse"
+    if: github.event.action != 'closed'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -564,7 +568,7 @@ jobs:
   # quando todos os jobs acima passaram (ou, no caso da regressao, foram pulados).
   test-sim:
     name: "VHDL: Simulation (all)"
-    if: always()
+    if: ${{ always() && github.event.action != 'closed' }}
     needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, unit-vhdl, regression]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
