@@ -858,6 +858,7 @@
             "Insper-RISC-V/Core/src/shared/hazard_detection_unit.vhd",
             "Insper-RISC-V/Core/src/M/m_decode.vhd",
             "Insper-RISC-V/Core/src/M/booth_multiplier_rv32.vhd",
+            "Insper-RISC-V/Core/src/M/dsp_multiplier_rv32.vhd",
             "Insper-RISC-V/Core/src/M/non_restoring_divider_rv32.vhd",
             "Insper-RISC-V/Core/src/M/muldiv_fusion.vhd",
             "Insper-RISC-V/Core/src/M/multdiv.vhd",

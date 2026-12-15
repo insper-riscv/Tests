@@ -27,6 +27,8 @@
     }
   ],
   "exclusions": [
+    {"stage": "internal-mem", "test": "trap-misaligned-ldst", "reason": "A plataforma tem Zicclsm, então o acesso desalinhado roda em vez de gerar a exceção que o programa espera. Coberto nas variações sem Zicclsm da matriz de simulação."},
+    {"stage": "de0-cv-regression", "test": "trap-misaligned-ldst", "reason": "A plataforma tem Zicclsm, então o acesso desalinhado roda em vez de gerar a exceção que o programa espera. Coberto nas variações sem Zicclsm da matriz de simulação."},
     {"stage": "de0-cv-regression", "test": "uart-echo", "reason": "Usa os pinos físicos da UART, que só o topo da placa tem; a plataforma simulada não os expõe. Coberto na internal-mem."},
     {"stage": "de0-cv-regression", "test": "uart-tx", "reason": "Usa os pinos físicos da UART, que só o topo da placa tem; a plataforma simulada não os expõe. Coberto na internal-mem."},
     {"stage": "de0-cv-regression", "test": "uart-errors", "reason": "Usa os pinos físicos da UART, que só o topo da placa tem; a plataforma simulada não os expõe. Coberto na internal-mem."},
@@ -45,6 +47,9 @@
       {"test": "misaligned-crossing", "reason": "O Spike da imagem não executa acesso desalinhado; o golden vem de modelo."},
       {"test": "muldiv-fusion", "reason": "Mede a fusão de MUL e DIV por contadores de ciclo, que o Spike não modela."},
       {"test": "wb-hold-crossing", "reason": "Usa acesso desalinhado, que o Spike da imagem não executa."},
+      {"test": "hpm-full", "reason": "Confere os 29 contadores de eventos de 64 bits do núcleo, que o Spike não implementa: o programa não termina no tempo dado."},
+      {"test": "trap-misaligned-ldst", "reason": "Não roda na simulação desta plataforma, que tem Zicclsm; o Spike gera a exceção que o programa espera."},
+      {"test": "uart-stdio", "reason": "Precisa da entrada pela UART, que o Spike não tem."},
       {"test": "uart-echo", "reason": "Precisa dos pinos da UART, que o Spike não tem."},
       {"test": "uart-errors", "reason": "Precisa dos pinos da UART, que o Spike não tem."},
       {"test": "uart-tx", "reason": "Precisa dos pinos da UART, que o Spike não tem."}

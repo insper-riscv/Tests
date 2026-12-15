@@ -2,10 +2,12 @@
 // RV32_TEST_KIND: memory
 //
 // The recommended pairs run once: MULH followed by MUL, and DIV followed by REM, with the same
-// operands. The first operation of a pair holds the pipeline for the whole calculation (more than 32
-// cycles) and the second one for a few cycles, because the unit hands back the full result of the
-// first. A division of other values right after a division runs in full. The program stores the
-// results, the flags of those cycle counts and the number of fused operations that event 9 counted.
+// operands. The first operation of a pair holds the pipeline for the whole calculation and the second
+// one for a few cycles, because the unit hands back the full result of the first. A division takes more
+// than 32 cycles; a multiplication takes a few with the DSP multiplier and more than 32 with the Booth
+// one, so for it the program only checks that MULH takes longer than the fused MUL. A division of other
+// values right after a division runs in full. The program stores the results, the flags of those cycle
+// counts and the number of fused operations that event 9 counted.
 // The block runs twice and the second pass counts, so that the instruction fetches of a slow memory
 // do not add cache misses to the cycles that are measured.
 #include "rv32_platform.h"
@@ -49,9 +51,7 @@ main:
     addi x4, x4, -1
     bnez x4, 0b                   # measure again with the caches warm
 
-    li   x9, 33
-    sltu x27, x21, x9
-    xori x27, x27, 1              # MULH takes at least 33 cycles
+    sltu x27, x22, x21            # MULH takes longer than the fused MUL
     li   x9, 10
     sltu x28, x22, x9             # MUL takes less than 10
     sltu x29, x23, x9
