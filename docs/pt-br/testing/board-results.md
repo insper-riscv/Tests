@@ -237,7 +237,7 @@ Os programas do Tests rodaram também nas placas abaixo, com o `board_run.py` e 
 | DE2-115 (N2) | `de2-115-n2` | 5 | 4 passam | `clint-mtip` falha com o código 2; os programas da janela de 16 MB da SDRAM ficam fora do nível |
 | DE2-115 (N4) | `de2-115` | 18 | 16 passam | `clint-mtip` (código 2) e `flash-const` (código 6) falham; `monitor` e `hex-id` pedem uma pessoa |
 
-Na DE2-115 as bancas A e B pelo firmware e os ELFs do ACT4 não rodaram. Os detalhes estão em [resultados-de2-115.md](../../../Insper-RISC-V/docs/pt-br/boards/resultados-de2-115.md).
+Na DE2-115 as bancas A e B pelo firmware e os ELFs do ACT4 não rodaram. Os detalhes estão em [resultados-de2-115.md](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/boards/resultados-de2-115.md).
 
 ---
 

@@ -9,6 +9,7 @@ The repository workflows use GitHub-hosted runners and the lab's own runners, de
 | Workflow | Job | Runner | Container |
 | :--- | :--- | :--- | :--- |
 | `sim.yml` | `Python: Unit-Test (host)`, `VHDL: Simulation (<arch>-<base>)`, `VHDL: Simulation (sdram-flash)`, `VHDL: Simulation (flash-slow)`, `VHDL: Simulation (update, <config>)`, `VHDL: Unit-Test`, `VHDL: Simulation (regression)` | `self-hosted` with the `sim` label | `ghcr.io/insper-riscv/ci-elf:latest` |
+| `sim.yml` | `VHDL: Simulation (stepper-motor)` | `ubuntu-26.04` | `ghcr.io/insper-riscv/ci-elf:latest` |
 | `sim.yml` | `VHDL: Simulation (all)` (aggregator) and `CI: Reuse` | `ubuntu-26.04` | none |
 | `lint.yml` | `Repository: Guides` | `ubuntu-26.04` | `ghcr.io/insper-riscv/ci-elf:latest` |
 | `version-bump.yml` | `Repository: Version-Bump` | `ubuntu-26.04` | none |
