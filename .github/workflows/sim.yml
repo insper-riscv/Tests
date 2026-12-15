@@ -227,10 +227,10 @@ jobs:
           tar -C "$src" --exclude=./.git --exclude=./variations --exclude=./logs -cf - . | tar -C "$work" -xf -
           cd "$work"
           case $arch in
-            a) memory="rom=int,ram=int,icache=off,dcache=off"
+            a) memory="instr=int,data=int,icache=off,dcache=off"
                platform=Insper-RISC-V/src/simulation/internal-mem/config.yaml
                include=tools/riscv_build/include; skip="";;
-            d) memory="rom=ext,ram=ext,icache=on,dcache=on"
+            d) memory="instr=ext,data=ext,icache=on,dcache=on"
                platform=Insper-RISC-V/src/cyclone-v/de0-cv/config.yaml
                include=tools/riscv_build/include-sdram
                # the UART programs need the physical pins of the board top
