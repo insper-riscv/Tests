@@ -121,7 +121,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     la   x6, handler
     csrw mtvec, x6
     li   x20, 0

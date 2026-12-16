@@ -24,11 +24,11 @@ The programs run in the hosted picolibc environment, and `riscv-tools` passes th
 
 | Rule | Specification |
 | :--- | :--- |
-| Language standard | C23 (`-std=c23`, never `-std=gnu23`) across all `.c` and `.h` files |
-| Warnings | `-Wall -Wextra -Wpedantic -Werror`; no warning is accepted |
+| Language standard | C23 with GCC extensions (`-std=gnu23`) across all `.c` and `.h` files |
+| Warnings | `-Wall -Wextra -Werror`, without `-Wpedantic`; no warning is accepted |
 | Headers | The standard guarantees in a freestanding environment only `<float.h>`, `<iso646.h>`, `<limits.h>`, `<stdalign.h>`, `<stdarg.h>`, `<stdbit.h>`, `<stdbool.h>`, `<stddef.h>`, `<stdint.h>`, and `<stdnoreturn.h>` (clause 4); `<stdio.h>` and `<stdlib.h>` come from picolibc and only the programs that test the library include them |
 | Naming | Identifiers in English with `snake_case`, constants and macros in `UPPER_SNAKE_CASE`, types with the `_t` suffix |
-| Compiler extension | The only one accepted is `__asm__`, restricted to instructions C cannot express (CSR reads, `fence.i`, and the `lh`, `lhu`, `sh`, `lw`, and `sw` that the test measures) and to the FLASH update routine, always with a comment; for the end of an unreachable path, use `unreachable()` from `<stddef.h>` |
+| Compiler extension | The only one accepted is `__asm__`, restricted to instructions C cannot express (CSR reads, `fence.i`, and the `lh`, `lhu`, `sh`, `lw`, and `sw` that the test measures) and to the instruction memory update routine, always with a comment; for the end of an unreachable path, use `unreachable()` from `<stddef.h>` |
 
 The reference standard is [ISO/IEC 9899:2024](https://www.iso.org/standard/82075.html). In academic work, cite it with the BibTeX entry below:
 
@@ -44,14 +44,15 @@ The reference standard is [ISO/IEC 9899:2024](https://www.iso.org/standard/82075
 
 ## 3. Mandatory Verification Before Opening a Pull Request
 
-Besides the commands of each guide, any change to code, configuration, or documentation must pass all commands below without errors before submission:
+Besides the commands of each guide, any change to code, configuration, or documentation must pass all commands below without errors before submission, in the `ghcr.io/insper-riscv/dev_tools` image, from the repository root and with the submodules initialized:
 
 ```bash
-uv run riscv-tools --config tools/riscv_build/config.yaml compile --emit hex  # Compiles every test program
-uv run riscv-tools --config tools/riscv_build/config.yaml sim                 # Runs the simulation suite
-uv run riscv-tools --root . check-tree --kind tests                           # Repository tree
-uv run python -m unittest discover -s tests/host                              # Host tests (harness, runner, regression and headers)
-make check-headers                                                            # Each rv32_platform.h against its platform.yaml
+riscv-tools --config tools/riscv_build/config.yaml generate-header          # Generates rv32_test.h
+riscv-tools --config tools/riscv_build/config.yaml compile --emit hex       # Compiles every test program
+riscv-tools --config tools/riscv_build/config.yaml sim                      # Runs the simulation suite
+riscv-tools --root . check-tree --kind tests                                # Repository tree
+/opt/riscv-tools/riscv-tools/bin/python -m unittest discover -s tests/host  # Host tests (harness, runner, regression and headers)
+make check-headers                                                          # Each rv32_platform.h against its platform.yaml
 ```
 
 The CI runs the jobs below on every Pull Request.
@@ -62,8 +63,8 @@ The CI runs the jobs below on every Pull Request.
 | `Repository: Guides` | The Markdown and Bash guides, with `riscv-tools --root . check-guides --lang markdown,bash` in the `ci-elf` image |
 | `Repository: Version-Bump` | The version of `pyproject.toml` and `uv.lock` above the one on `main` when the PR changes more than documentation, submodules and CI |
 | `Python: Unit-Test (host)` and `VHDL: Unit-Test` | The host tests and the per-entity tests |
-| `VHDL: Simulation (<variant>)` | Each variant of the simulation, on the lab machines |
-| `VHDL: Simulation (all)` | Passes when every simulation passed or was reused |
+| `VHDL: Simulation (<variant>)` | Each variant of the simulation, on the lab machines; the stepper motor one, on a GitHub-hosted runner |
+| `VHDL: Simulation (all)` | Passes when none of the jobs it depends on failed or was cancelled; `VHDL: Simulation (stepper-motor)` is not among them |
 | `CI: Reuse` | Computes, for each simulation and for each profile of the matrix, the key of the inputs and takes out of the CI the ones that already passed with the same key |
 
 The key of a simulation is the hash of the versioned tree without the documentation and without the other workflows, with the commit of the `Insper-RISC-V` submodule, and of the digest of the `ci-elf` image. A manual run never reuses a pass. The test on the board (`FPGA: Real-Test`) depends on the state of the board and is never reused.

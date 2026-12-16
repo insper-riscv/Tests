@@ -11,13 +11,13 @@
 // first three events moved. The counts themselves depend on the memory behind the core.
 #include "rv32_platform.h"
 
-    .equ BRANCH_PENALTY, 2
+    .equ BRANCH_PENALTY, 3
 
     .section .text
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x6, 1
     csrw 0x323, x6                # counter 3 = muldiv stall
     li   x6, 3

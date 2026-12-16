@@ -19,7 +19,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x14, 0x40200000          # x14 = the three-word buffer, in the SDRAM
     li   x15, 0xA1B2C3D4          # value of the stores
     reset_buffer

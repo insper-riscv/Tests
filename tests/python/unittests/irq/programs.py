@@ -1,9 +1,9 @@
 """Programas de interrupção de asm-irq/ rodando no núcleo, em simulação.
 
 Cada programa é montado com a toolchain RISC-V, carregado como imagem
-da memória de instruções e executado no `core` com `has_interrupts`.
+da memória de instruções e executado no `core` com `priv_m_interrupts`.
 Um modelo do CLINT (msip, mtimecmp e mtime, no leiaute da SiFive) ocupa
-uma região da faixa da RAM interna e acende as linhas `MSIP` e `MTIP`.
+uma região da faixa da memória de dados interna e acende as linhas `MSIP` e `MTIP`.
 O programa se confere sozinho: grava em `tohost` o valor 1 se passou ou
 `(código << 1) | 1` se falhou.
 """
@@ -21,7 +21,7 @@ INCLUDE_DIR = REPO / "tools" / "riscv_build" / "include-irq"
 BUILD_DIR = REPO / "tests" / "python" / "sim_build" / "irq-programs"
 CLINT_BASE = 0x00100000
 TOHOST = 0x0002FFE8
-RAM_BASE = 0x8000
+DATA_BASE = 0x8000
 CLINT_SIZE = 0x10000
 MAX_CYCLES = 60000
 TICKS_PER_CYCLE = 1
@@ -131,10 +131,10 @@ def merge(old, new, byteena):
 
 
 class Bus:
-    """RAM interna síncrona com o CLINT numa região da sua faixa."""
+    """memória de dados interna síncrona com o CLINT numa região da sua faixa."""
 
     def __init__(self):
-        """Começa com a RAM vazia e o CLINT parado."""
+        """Começa com a memória de dados vazia e o CLINT parado."""
         self.ram = {}
         self.clint = Clint()
         self.queued = 0
@@ -144,29 +144,29 @@ class Bus:
     def present(self, dut):
         """Mostra o dado lido no ciclo anterior."""
         self.held = self.queued
-        dut.i_ram_rdata.value = self.held
+        dut.i_dmem_rdata.value = self.held
 
     def capture(self, dut):
         """Aplica a escrita deste ciclo e enfileira a leitura."""
-        if not int(dut.o_ram_en.value):
+        if not int(dut.o_dmem_en.value):
             return
-        addr = int(dut.o_ram_addr.value) & ~3
+        addr = int(dut.o_dmem_addr.value) & ~3
         in_clint = CLINT_BASE <= addr < CLINT_BASE + CLINT_SIZE
-        if int(dut.o_ram_wren.value):
+        if int(dut.o_dmem_wren.value):
             self.write(addr, in_clint, dut)
-        if int(dut.o_ram_rden.value):
+        if int(dut.o_dmem_rden.value):
             if in_clint:
                 self.queued = self.clint.read(addr - CLINT_BASE)
             else:
                 self.queued = self.ram.get(addr, 0)
 
     def write(self, addr, in_clint, dut):
-        """Grava uma palavra na RAM ou num registrador do CLINT."""
-        value = int(dut.o_ram_wdata.value)
+        """Grava uma palavra na memória de dados ou num registrador do CLINT."""
+        value = int(dut.o_dmem_wdata.value)
         if in_clint:
             self.clint.write(addr - CLINT_BASE, value)
             return
-        byteena = int(dut.o_ram_byteena.value)
+        byteena = int(dut.o_dmem_byteena.value)
         self.ram[addr] = merge(self.ram.get(addr, 0), value, byteena)
         if addr == TOHOST:
             self.tohost = self.ram[addr]
@@ -188,7 +188,7 @@ async def run(dut, image):
     """Roda a imagem até o programa gravar tohost; devolve seu valor."""
     bus = Bus()
     dut.i_rst.value = 1
-    for port in ("i_boot_memory_data", "i_flash_data", "i_ram_rdata"):
+    for port in ("i_boot_memory_data", "i_imem_data", "i_dmem_rdata"):
         getattr(dut, port).value = 0
     cocotb.start_soon(Clock(dut.i_clk, 10, unit="ns").start())
     for _ in range(3):
@@ -200,7 +200,7 @@ async def run(dut, image):
         bus.present(dut)
         word = image.get(int(dut.o_if_addr.value) & ~3, 0)
         dut.i_boot_memory_data.value = word
-        dut.i_flash_data.value = word
+        dut.i_imem_data.value = word
         bus.capture(dut)
         bus.clint.tick()
         bus.lines(dut)
@@ -273,7 +273,7 @@ async def test_irq_lcofi_priority(dut):
 
 @cocotb.test()
 async def test_access_store_fault(dut):
-    """O store em ROM, em buraco e em janela vazia gera a causa 7."""
+    """O store em memória de instruções, em buraco e em janela vazia gera a causa 7."""
     await check(dut, "access-store-fault")
 
 

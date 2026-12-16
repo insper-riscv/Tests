@@ -30,7 +30,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x11, 0x89ABCDEF
     li   x12, 0x01234567
     li   x13, 1000

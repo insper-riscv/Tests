@@ -13,7 +13,7 @@
     .globl main
 
 main:
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)                # contagem de traps
     la   t0, handler
     csrw mtvec, t0
@@ -264,12 +264,12 @@ fail8:
 fail9:
     RVMODEL_HALT_FAIL(9)
 
-/* Registra mcause, mepc e mtval do trap k em RV32_RAM_BASE + 0x100 + 12k, conta o trap e retoma depois da instrução.
+/* Registra mcause, mepc e mtval do trap k em RV_DATA_BASE + 0x100 + 12k, conta o trap e retoma depois da instrução.
  * Usa a0 a a3 (a2 salvo em mscratch), e os casos usam a4 e a5 como valores. */
     .balign 4
 handler:
     csrw mscratch, a2
-    li   a2, RV32_RAM_BASE
+    li   a2, RV_DATA_BASE
     lw   a3, 0(a2)
     slli a1, a3, 3
     slli a0, a3, 2

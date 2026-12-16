@@ -6,16 +6,16 @@ from pathlib import Path
 
 from tools.headers import check_platform_headers as check
 
-HEADER = """#define RV32_RAM_BASE    0x40000000   /* RAM */
-#define RV32_RAM_END     0x42000000
+HEADER = """#define RV_DATA_BASE    0x40000000   /* dados */
+#define RV_DATA_END     0x42000000
 #define RV32_TOHOST      0x41FFFFE8
 #define RV32_BANK_A_SIZE 0x00003000
 #define RV32_IMAGE_MAGIC 0x52564946
 """
 
 SYMBOLS = {
-    "RAM.base": 0x40000000,
-    "RAM.end": 0x42000000,
+    "DATA.base": 0x40000000,
+    "DATA.end": 0x42000000,
     "tohost.base": 0x41FFFFE8,
     "BANK_A.size": 0x3000,
 }
@@ -30,7 +30,7 @@ class CheckHeaderTests(unittest.TestCase):
     def test_a_different_value_is_reported_with_both_numbers(self) -> None:
         text = HEADER.replace("0x42000000", "0x44000000")
         found = check.check_header("include-x", text, SYMBOLS)[0]
-        self.assertEqual((found.macro, found.found, found.expected), ("RV32_RAM_END", 0x44000000, 0x42000000))
+        self.assertEqual((found.macro, found.found, found.expected), ("RV_DATA_END", 0x44000000, 0x42000000))
         self.assertIn("0x42000000", str(found))
 
     def test_an_address_the_platform_lacks_is_reported(self) -> None:

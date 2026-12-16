@@ -1,7 +1,7 @@
 // RV32_EXT: M,Zifencei
 // RV32_TEST_KIND: memory
 //
-// Code that runs from the SDRAM. The program copies a small routine from the FLASH into the SDRAM
+// Code that runs from the SDRAM. The program copies a small routine from the instruction memory into the SDRAM
 // as data, runs FENCE.I, calls the routine, rewrites one of its instructions, runs FENCE.I again
 // and calls it a second time. The routine is fetched through the instruction cache: the second
 // call sees the new instruction only because FENCE.I dropped the old line.
@@ -13,9 +13,9 @@
 #define CODE_AT 0x40100000          /* where the routine lives in the SDRAM, away from data and stack */
 
 main:
-    li   x5, RV32_RAM_BASE          # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE          # x5 = RESULTS_BASE
 
-    # copy the routine from the FLASH to the SDRAM
+    # copy the routine from the instruction memory to the SDRAM
     la   x6, payload_begin
     la   x7, payload_end
     li   x8, CODE_AT

@@ -9,7 +9,7 @@ os.environ["COCOTB_RESOLVE_X"] = "ZEROS"
 @cocotb.test()
 async def test_load_use_hazard(dut):
     """Testa load-use hazard: LW x3,0(x1) seguido de ADD x4,x3,x0.
-    Pipeline deve inserir stall e resultado esperado: SW escreve 42 na RAM[1]."""
+    Pipeline deve inserir stall e resultado esperado: SW escreve 42 na palavra 1 da memória de dados."""
     dut.CLK.value = 0
     await Timer(10, units="ns")
     n = [0]

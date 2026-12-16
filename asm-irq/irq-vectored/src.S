@@ -11,7 +11,7 @@
 
 main:
     RVIRQ_INIT
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)
     la   s1, vectors              # 64-byte aligned
     ori  t0, s1, 3                # mode 3 asked: bit 1 is dropped
@@ -92,17 +92,17 @@ vectors:
     j    entry_bad                # 14
     j    entry_bad                # 15
 
-/* Each entry logs its id and the mcause at RV32_RAM_BASE + 0x100 + 8k. It uses t3 to t6 only. */
+/* Each entry logs its id and the mcause at RV_DATA_BASE + 0x100 + 8k. It uses t3 to t6 only. */
     .macro log_entry id
     csrr t3, mcause
-    li   t5, RV32_RAM_BASE
+    li   t5, RV_DATA_BASE
     lw   t6, 0(t5)
     slli t4, t6, 3
     add  t4, t4, t5
     li   t5, \id
     sw   t5, 0x100(t4)
     sw   t3, 0x104(t4)
-    li   t5, RV32_RAM_BASE
+    li   t5, RV_DATA_BASE
     addi t6, t6, 1
     sw   t6, 0(t5)
     .endm

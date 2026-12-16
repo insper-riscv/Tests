@@ -10,7 +10,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x6, 1
     csrw 0x323, x6                # mhpmevent3 = 1 (muldiv stall)
     li   x11, 1000

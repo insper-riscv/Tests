@@ -1,4 +1,4 @@
-# The existing programs (c/ and asm/) that the reduced profile of the DE0-Nano (RV32I with Zicsr) runs, on the SDRAM platform with the FLASH behind the caches.
+# The existing programs (c/ and asm/) that the reduced profile of the DE0-Nano (RV32I with Zicsr) runs, on the SDRAM platform with the instruction memory behind the caches.
 extends: config.platform-de0-nano.yaml
 
 paths:

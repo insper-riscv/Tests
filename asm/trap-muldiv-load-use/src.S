@@ -10,7 +10,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     addi x27, x5, 0x200           # trap log: cause, mepc, mtval, mstatus per trap
     la   x6, handler
     csrw mtvec, x6

@@ -9,7 +9,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     csrr x6, 0xC00                # cycle
     add  x7, x6, x6               # uses x6 in the next stage
     csrr x8, 0xC02                # instret

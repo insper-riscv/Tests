@@ -39,7 +39,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x14, 0x40300000        # x14 = the buffer, 4 KB aligned, in the SDRAM
     li   x19, 0x1000
     add  x19, x19, x14            # x19 = the same lines one tag above

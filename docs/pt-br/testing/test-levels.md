@@ -15,8 +15,8 @@ O VHDL do RV32IM passa por nove níveis de verificação, do mais barato e rápi
 | 4 | Plataforma com SDRAM | o core com a SDRAM, o controlador e o modelo do chip | cocotb + GHDL | CI de simulação |
 | 5 | Topo de hardware simulado | o topo da placa com os modelos Intel das memórias | GHDL + bibliotecas do Quartus | manual, no runner com Quartus |
 | 6 | Síntese | o VHDL é sintetizável e cabe no FPGA com timing | `ghdl --synth`, Quartus | Quartus no CI de hardware real; `ghdl --synth` manual |
-| 7 | Formal | propriedades válidas para todos os estados | SymbiYosys | manual |
-| 8 | Placa | o resultado na FPGA, com atrasos reais | BIST por JTAG, `riscv-tools run` | suíte real no CI de hardware real (runner self-hosted); BIST manual |
+| 7 | Formal | propriedades válidas para todos os estados | SymbiYosys | CI de cada repositório de VHDL |
+| 8 | Placa | o resultado na FPGA, com atrasos reais | `riscv-tools run` | suíte real no CI de hardware real (runner self-hosted) |
 
 Três termos aparecem ao longo do texto.
 
@@ -28,7 +28,7 @@ Três termos aparecem ao longo do texto.
 
 ## 2. Nível 0, consistência estática
 
-O mapa de memória (onde ficam a boot memory, a FLASH, a RAM e as palavras reservadas) é copiado à mão em muitos lugares: configuração dos testes, flags do linker, boot memory, runtime, constantes do VHDL do core, IPs de memória e testbench. O `platform.yaml` de cada plataforma é a fonte de verdade, e `check-memory-map` confere cada cópia contra ele, para a plataforma `internal-mem` e para a `sdram`. `check-paths` confere que todo caminho listado no manifesto existe.
+O mapa de memória (onde ficam a boot memory, a memória de instruções, a memória de dados e as palavras reservadas) é copiado à mão em muitos lugares: configuração dos testes, flags do linker, boot memory, runtime, constantes do VHDL do core, IPs de memória e testbench. O `platform.yaml` de cada plataforma é a fonte de verdade, e `check-memory-map` confere cada cópia contra ele, para as plataformas `internal-mem` e `de0-cv`. `check-paths` confere que todo caminho listado no manifesto existe.
 
 | | |
 | :--- | :--- |
@@ -54,10 +54,10 @@ Cada bloco VHDL tem um testbench em Python (cocotb) que dirige as portas diretam
 
 | Repositório | Blocos testados |
 | :--- | :--- |
-| Core | banco de registradores, ALU, decodificador de instrução, extensores de imediato e de RAM, gerenciador de store, unidade de controle, decodificação de M, detecção de hazard, forwarding, bubble mux e o stall do pipeline com memória de latência variável |
-| Memory | RAM e ROM de simulação, o sistema SDRAM (controlador, ponte e modelo do chip), o autoteste (BIST) com e sem registradores nos pinos, a porta de debug JTAG e o barramento externo (interconnect e UART JTAG) |
-| Peripherals | GPIO, TIMER, os decodificadores de operação, MUX4, MUX8 e o buffer tri-state |
-| Insper-RISC-V | o gerador de clocks do topo |
+| Core | banco de registradores, ALU, decodificadores, extensores, unidade de controle, unidades de hazard e de forwarding, estágios e registradores do pipeline, e o core com cada extensão |
+| Memory | Memórias de dados e de instruções, memória em bloco, o sistema SDRAM (controlador, ponte e modelo do chip), o autoteste (BIST) com e sem registradores nos pinos, as caches, as pontes AXI, a memória de instruções e a porta de debug JTAG |
+| Peripherals | cada periférico (entre eles GPIO, TIMER, CLINT, PLIC, UART, SPI, I2C, display e vídeo) |
+| Insper-RISC-V | os topos das plataformas e o barramento externo (interconnect e JTAG) |
 
 Os testes da SDRAM rodam contra um modelo do chip que **aborta a simulação** em qualquer violação de timing (tRCD, tRP, tRAS, tRC, tRFC, tWR, tMRD), de ordem de comandos, de sequência de power-up, de registrador de modo, de sobreposição de burst ou de intervalo de refresh. Um defeito injetado de propósito no controlador (tRCD curto, ausência de refresh, ACTIVE cedo demais, captura de leitura cedo demais, contador de preenchimento de 24 bits) precisa fazer algum teste falhar; assim se confirma que os testes não passam em vazio.
 
@@ -65,12 +65,12 @@ Os testes da SDRAM rodam contra um modelo do chip que **aborta a simulação** e
 | :--- | :--- |
 | Pega | erro de lógica de um bloco, protocolo de um handshake, caso de borda de uma máquina de estados |
 | Não pega | erro de integração entre blocos, ou erro que só aparece rodando um programa |
-| Comandos | `make test` (todos) ou `make test TEST=<nome>`, em Core, Memory e Peripherals; neste repositório, os testes de `tests/python` rodam por `tests/python/runner.py` |
+| Comandos | `make test` (todos) ou `make test TEST=<nome>`, em Core, Memory, Peripherals e Insper-RISC-V; neste repositório, os testes de `tests/python` rodam por `tests/python/runner.py` |
 | Custo | minutos por repositório |
 
 ## 5. Nível 3, programa no core completo
 
-O topo de simulação reúne o core, a boot memory e a FLASH, e roda a suíte de programas em assembly e em C. O fluxo de cada programa tem dois passos.
+O topo de simulação reúne o core, a boot memory e a memória de instruções, e roda a suíte de programas em assembly e em C. O fluxo de cada programa tem dois passos.
 
 1. `riscv-tools compile --emit hex` compila o programa com o GCC RISC-V (picolibc) e gera as imagens de memória.
 2. `riscv-tools sim` carrega a imagem, roda o core até o programa escrever o veredito no `tohost` e compara o resultado com o golden.
@@ -94,7 +94,7 @@ A regressão completa roda os níveis 3 e 4 em uma execução, com a verificaç�
 
 ## 6. Nível 4, plataforma com SDRAM
 
-A plataforma `sdram` usa a SDRAM de 64 MB como única RAM do core, através da ponte, do árbitro e do controlador, com o modelo do chip do nível 2. Há duas suítes.
+A plataforma `de0-cv` usa a SDRAM de 64 MB do chip como memória de instruções e como memória de dados do core (32 MiB cada uma), atrás das caches, através da ponte, do árbitro e do controlador, com o modelo do chip do nível 2. Há duas suítes.
 
 | Suíte | Configuração | O que roda | Veredito |
 | :--- | :--- | :--- | :--- |
@@ -102,8 +102,6 @@ A plataforma `sdram` usa a SDRAM de 64 MB como única RAM do core, através da p
 | Programas da SDRAM | `config.sdram-flash.yaml` | programas que usam a SDRAM de propósito (acesso a byte, cópia, laço, teste de memória, multiplicação e divisão com operandos na SDRAM, refresh) | cada programa confere a si mesmo e sinaliza PASS ou FAIL |
 
 No final de um programa que passa, o testbench compara o golden com o **conteúdo do modelo do chip**, e não com as escritas vistas no barramento. Uma palavra que nunca chegou ao chip, ou chegou ao endereço errado, é pega.
-
-A razão entre os ciclos da SDRAM e os da RAM interna, medida nos mesmos programas, dimensiona uma cache L1 de dado.
 
 | | |
 | :--- | :--- |
@@ -134,7 +132,7 @@ Dois verificadores independentes respondem a perguntas diferentes.
 
 `ghdl --synth` é mais permissivo que o subconjunto de VHDL-2008 que o Quartus aceita, então passar nele não garante que o Quartus aceite. Ele serve como checagem rápida e independente de licença, e como primeiro passo para a verificação formal do nível 7.
 
-O timing do Quartus é conferido no modelo lento a 85 °C, com os tempos do chip do datasheet da SDRAM (ISSI IS42/45S16320D, grau -7). Uma margem negativa em qualquer caminho reprova o projeto. Os caminhos conferidos na plataforma `sdram` são os seguintes.
+O timing do Quartus é conferido no modelo lento a 85 °C, com os tempos do chip do datasheet da SDRAM (ISSI IS42/45S16320D, grau -7). Uma margem negativa em qualquer caminho indica que o projeto não fecha timing. Os caminhos conferidos na plataforma `de0-cv` são os seguintes.
 
 | Caminho | Domínio |
 | :--- | :--- |
@@ -151,34 +149,18 @@ O timing do Quartus é conferido no modelo lento a 85 °C, com os tempos do chip
 
 ## 9. Nível 7, verificação formal
 
-O SymbiYosys prova propriedades para **todos** os estados possíveis, não só para os que um testbench exercita. O VHDL é convertido em Verilog pelo `ghdl --synth`, e as propriedades ficam em SystemVerilog em volta do netlist. O ambiente é descrito por suposições: um mestre só muda o toggle depois de ver a resposta e mantém os barramentos até lá, e o controlador responde em até 4 clocks.
-
-O bloco verificado é o árbitro que divide o controlador da SDRAM entre o core e a porta de debug.
-
-| Propriedade | Tipo de prova |
-| :--- | :--- |
-| nunca há duas requisições ao controlador ao mesmo tempo, e os barramentos ficam estáveis enquanto ela está pendente | indução, sem limite de profundidade |
-| cada concessão leva a palavra de um mestre que esperava | indução |
-| cada requisição recebe uma só resposta, com o toggle certo, e o dado lido é o devolvido pelo controlador | indução |
-| uma requisição é respondida em no máximo 14 clocks, com o controlador respondendo em até 4 | verificação até a profundidade 45; 13 clocks não bastam |
-
-Um defeito injetado no árbitro (dado de leitura trocado entre os mestres, ou resposta sem esperar o controlador) é pego pelas propriedades. Duas alterações da regra de prioridade entre os mestres não são pegas, porque o protocolo de toggle já impede a inanição: um mestre só refaz a requisição depois de ver a resposta, e nesse intervalo o árbitro atende o outro.
+O SymbiYosys prova propriedades para **todos** os estados possíveis, não só para os que um testbench exercita. O VHDL é convertido em Verilog pelo `ghdl --synth`, e as propriedades ficam em SystemVerilog em volta do netlist, com o ambiente descrito por suposições. Cada repositório de VHDL tem as próprias provas, por exemplo a do árbitro da SDRAM no Memory, descrita na [documentação formal do Memory](https://github.com/insper-riscv/Memory/blob/main/docs/pt-br/formal/formal.md).
 
 | | |
 | :--- | :--- |
 | Pega | violação de protocolo em algum estado raro, que nenhum teste simulado alcança |
-| Não pega | tudo fora do modelo, isto é, um único reset no início, controlador com resposta limitada e clocks tratados como um só |
-| Comando | `sby -f <arquivo>.sby` |
-| Custo | segundos por prova neste bloco |
+| Não pega | tudo o que as suposições do ambiente deixam fora do modelo |
+| Comando | `make formal`, em Core, Memory, Peripherals e Insper-RISC-V |
+| Custo | cresce com o número de provas do repositório |
 
 ## 10. Nível 8, placa
 
-Dois testes na FPGA, com atrasos de pino, fase de clock e timing reais.
-
-| Teste | Projeto gravado | O que roda |
-| :--- | :--- | :--- |
-| Autoteste da SDRAM (BIST) | `sdram-bringup`, sem o core | quatro modos pelo JTAG: rápido com máscaras de byte, padrões, varredura do chip inteiro e endereços aleatórios; o critério é zero palavras erradas |
-| Suíte real | `core_fpga_sdram`, com o core | `riscv-tools run`: carrega cada programa pela porta de debug JTAG e lê o resultado de volta, conferindo os goldens |
+A suíte real roda na FPGA, com atrasos de pino, fase de clock e timing reais. O `riscv-tools run` carrega cada programa por JTAG, lê o veredito de volta e confere os goldens; o runner das placas está em [board-runner.md](board-runner.md).
 
 A suíte real mede correção, não ciclos. O tempo de cada programa é dominado pelo carregamento e pela leitura pelo JTAG, e o custo em ciclos vem do nível 4.
 
@@ -186,7 +168,7 @@ A suíte real mede correção, não ciclos. O tempo de cada programa é dominado
 | :--- | :--- |
 | Pega | o que só o hardware mostra, como atraso de pino, fase do clock, captura de leitura e cadeia JTAG |
 | Não pega | variação entre placas, temperaturas e lotes, que exige repetir em outras condições |
-| Comandos | `quartus_stp -t jtag/sdram_bist.tcl <modo>` e `riscv-tools --config <config> run` |
+| Comando | `riscv-tools --config <config> run` |
 | Custo | minutos por rodada, mais a compilação do Quartus |
 
 ## 11. Qual nível pega qual erro
@@ -203,7 +185,7 @@ A suíte real mede correção, não ciclos. O tempo de cada programa é dominado
 | violação de protocolo em um estado que nenhum teste alcança | 7 |
 | atraso de pino e fase de clock | 8 |
 
-A captura de leitura da SDRAM é uma classe do nível 8. O modelo de simulação com registradores nos pinos supõe um ciclo a mais entre o pino e o registrador do que o hardware tem, e nenhum nível de 0 a 7 mostra a diferença; só o autoteste na placa acusa as palavras lidas erradas.
+A captura de leitura da SDRAM é uma classe do nível 8. O modelo de simulação com registradores nos pinos supõe um ciclo a mais entre o pino e o registrador do que o hardware tem, e nenhum nível de 0 a 7 mostra a diferença.
 
 ---
 

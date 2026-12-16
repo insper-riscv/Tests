@@ -1,4 +1,4 @@
-# The existing programs on the platform with the FLASH behind the caches, with a FLASH chip of 2 clocks to
+# The existing programs on the platform with the instruction memory behind the caches, with a FLASH chip of 2 clocks to
 # the first word and 2 between the others.
 extends: config.sdram-flash-regression.yaml
 

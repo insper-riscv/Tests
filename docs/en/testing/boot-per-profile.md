@@ -9,7 +9,7 @@ The programs in `c-boot/`, `cxx-boot/` and `c-boot-seq/` prove that the BOOT_MEM
 | Program | Folder | What it proves |
 | :--- | :--- | :--- |
 | `boot-state` | `c-boot/` | The state at `main`, for each extension the `-march` of the profile carries: `tohost`, `fromhost` and the standard output header cleared, `mstatus`, `mie` and `mscratch` cleared with `mtvec` at the safe handler (Zicsr), counters running and not inhibited (Zicntr), and the 29 selectors, counters and high halves cleared (Zihpm) |
-| `boot-wait-restart` | `c-boot/` | The wait between tests: the program dirties the words the BOOT clears, leaves a mark in RAM, rings the bell (`fromhost`) and jumps to `rv32_wait_restart`, at `0x100`. The BOOT restarts, the program enters again, finds the mark and the cleared words, and finishes |
+| `boot-wait-restart` | `c-boot/` | The wait between tests: the program dirties the words the BOOT clears, leaves a mark in data memory, rings the bell (`fromhost`) and jumps to `rv32_wait_restart`, at `0x100`. The BOOT restarts, the program enters again, finds the mark and the cleared words, and finishes |
 | `boot-cxx` | `cxx-boot/` | C++ on top of the `crt0`: global constructors and local statics, a class with a virtual function, `new` and `delete`, `std::array`, `std::vector` and a `throw` caught with the destruction of the local objects |
 | `boot-seq-pass`, `boot-seq-fail`, `boot-seq-hang` | `c-boot-seq/` | The three possible endings of a test (passed, failed with a code and hung), for the sequence of section 4 |
 
@@ -31,10 +31,10 @@ On the board the core is the one in the programmed bitstream, and `boot-state` c
 
 | Combination | Profile | Memories |
 | :--- | :--- | :--- |
-| `rv32i` | `rv32i` | ROM and RAM inside the core |
-| `rv32e` | `rv32e` | ROM and RAM inside the core |
-| `rv32im_zicsr` | `rv32im_zicsr` | ROM and RAM inside the core |
-| `caches` | `rv32im_zicclsm_zicntr_zihpm_zifencei` | ROM and RAM behind the 4 kbit caches |
+| `rv32i` | `rv32i` | Instruction and data memory inside the core |
+| `rv32e` | `rv32e` | Instruction and data memory inside the core |
+| `rv32im_zicsr` | `rv32im_zicsr` | Instruction and data memory inside the core |
+| `caches` | `rv32im_zicclsm_zicntr_zihpm_zifencei` | Instruction and data memory behind the 4 kbit caches |
 
 Without Zicsr the core refuses interrupts, which the platform lists as an extra. For that reason the copy of the profiles without Zicsr also loses the `interrupts` block and the CLINT and PLIC windows.
 
@@ -57,7 +57,7 @@ The `--combination` and `--phase` (`c` or `cxx`) options choose what runs, and `
 
 ## 4. Sequence on the board
 
-The `boot-seq` stage of `board_run.py` runs the programs of `c-boot-seq/` one at a time, each in its own `riscv-tools run`, which writes the image to the FLASH and rings the bell as between two tests of a suite.
+The `boot-seq` stage of `board_run.py` runs the programs of `c-boot-seq/` one at a time, each in its own `riscv-tools run`, which writes the image to the instruction memory and rings the bell as between two tests of a suite.
 
 | Position | Program | Expected verdict |
 | ---: | :--- | :--- |

@@ -4,9 +4,9 @@
 
 ## 1. Escopo
 
-Os testes por entidade do núcleo (ALU, banco de registradores, controle, unidades de hazard e de forwarding, extensores, gerenciador de store, bubble mux, decodificador de instrução) foram para o [Core](https://github.com/insper-riscv/Core), os testes dos modelos de memória para o [Memory](https://github.com/insper-riscv/Memory) e o do gerador de clocks para o [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V), com o histórico. O que fica aqui precisa do topo de simulação da plataforma: os testes de instrução do núcleo inteiro (`unittests/instructions`), todos com `skip`, e os programas de interrupção (`unittests/irq`, entrada `irq-programs`), que rodam.
+Os testes por entidade do núcleo (ALU, banco de registradores, controle, unidades de hazard e de forwarding, extensores, gerenciador de store, bubble mux, decodificador de instrução) ficam no [Core](https://github.com/insper-riscv/Core), os dos modelos de memória no [Memory](https://github.com/insper-riscv/Memory) e o do gerador de clocks no [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V). O que fica aqui precisa do topo de simulação da plataforma: os testes de instrução do núcleo inteiro (`unittests/instructions`), todos com `skip`, e os programas de interrupção (`unittests/irq`, entrada `irq-programs`), que rodam.
 
-Os caminhos do `tests.json` são relativos à raiz deste repositório: `Insper-RISC-V/Core/...` para o núcleo, `Insper-RISC-V/Memory/...` para as memórias e `Insper-RISC-V/src/...` para o topo de simulação. Os testbenches são módulos cocotb que elaboram alguns `.vhd` por teste e dirigem as portas a partir do Python, sem o compilador, o linker nem o `config.yaml` do `riscv-tools`.
+Os caminhos do `tests.json` são relativos à raiz deste repositório: `Insper-RISC-V/Platform/Core/...` para o núcleo, `Insper-RISC-V/Platform/Memory/...` para as memórias e `Insper-RISC-V/src/...` para o topo de simulação. Os testbenches são módulos cocotb que elaboram alguns `.vhd` por teste e dirigem as portas a partir do Python, sem o compilador, o linker nem o `config.yaml` do `riscv-tools`.
 
 ## 2. Estrutura
 
@@ -60,7 +60,7 @@ O `runner.py` deriva o grupo de saída (`entities`, `instructions` ou `misc`) do
    @cocotb.test()
    async def test_basic(dut):
        dut.my_input.value = 1
-       await Timer(1, units="ns")
+       await Timer(1, unit="ns")
        assert int(dut.my_output.value) == 1
    ```
 
@@ -71,7 +71,7 @@ O `runner.py` deriva o grupo de saída (`entities`, `instructions` ou `misc`) do
    ```json
    "MyEntity": {
        "toplevel": "myentity",
-       "sources": ["Insper-RISC-V/Core/src/MyEntity.vhd"],
+       "sources": ["Insper-RISC-V/Platform/Core/src/MyEntity.vhd"],
        "test_module": "tests.python.unittests.entities.MyEntity"
    }
    ```

@@ -109,7 +109,7 @@ STAGES: dict[str, Stage] = {
             "uart-tx": "pinos físicos da UART, que as placas não têm ligados",
             "uart-errors": "pinos físicos da UART, que as placas não têm ligados",
             "uart-stdio": "pinos físicos da UART, que as placas não têm ligados",
-            "trap-misaligned-ldst": "o núcleo da DE0-CV tem Zicclsm, e o acesso desalinhado fora da RAM dá outra causa",
+            "trap-misaligned-ldst": "o núcleo da DE0-CV tem Zicclsm, e o acesso desalinhado fora da memória de dados dá outra causa",
         },
     },
     "sdram": {
@@ -144,7 +144,7 @@ STAGES: dict[str, Stage] = {
     },
     "de2-115-n2": {
         "config": "config.de2-115-n2.yaml",
-        # a RAM emulada tem 128 KiB e estes programas testam a janela de 16 MB da SDRAM
+        # a memória de dados emulada tem 128 KiB e estes programas testam a janela de 16 MB da SDRAM
         "exclude": {
             name: "usa a janela da SDRAM, que o nível N2 não tem"
             for name in (
@@ -294,7 +294,7 @@ def tools_command() -> list[str]:
 def board_args() -> list[str]:
     """Diz ao ``riscv-tools board`` qual placa procurar.
 
-    A placa é a de ``PLATFORM_BOARD``, do pacote ``Insper-RISC-V/boards/<placa>``, lido pelo
+    A placa é a de ``PLATFORM_BOARD``, do pacote ``Insper-RISC-V/Platform/boards/<placa>``, lido pelo
     catálogo do Tools.
 
     Returns
@@ -307,7 +307,7 @@ def board_args() -> list[str]:
     RuntimeError
         Se o ponteiro do submódulo Insper-RISC-V ainda não traz o pacote da placa.
     """
-    package = TESTS_ROOT / "Insper-RISC-V" / "boards" / PLATFORM_BOARD / "board.yaml"
+    package = TESTS_ROOT / "Insper-RISC-V" / "Platform" / "boards" / PLATFORM_BOARD / "board.yaml"
     if not package.is_file():
         raise RuntimeError(
             f"{package} não existe: atualize o submódulo Insper-RISC-V para um commit com os pacotes de placa"
@@ -533,7 +533,7 @@ def partition(names: list[str], part: str) -> list[str]:
 def run_sequence(stage: str, host: str, part: str, out: Path, cable: str) -> dict[str, str]:
     """Roda os programas de uma etapa de sequência, um por vez e na ordem da lista.
 
-    Cada programa é uma execução própria do ``riscv-tools run``, que grava a imagem na FLASH e toca a
+    Cada programa é uma execução própria do ``riscv-tools run``, que grava a imagem na memória de instruções e toca a
     campainha, como acontece entre dois testes de uma suíte. O resultado de cada posição é PASS quando o
     veredito é o esperado para o programa (PASS, ou o da chave ``expect``) e traz os dois vereditos quando não é.
 

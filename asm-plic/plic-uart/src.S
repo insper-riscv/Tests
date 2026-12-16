@@ -65,7 +65,7 @@ handler:
     andi t4, t2, 1
     beqz t4, 1f
     lw   t4, UART_RX_DATA(t3)     # pops the byte
-    li   t3, RV32_RAM_BASE
+    li   t3, RV_DATA_BASE
     sw   t4, 0x80(t3)
 1:
     RVPLIC_LOG

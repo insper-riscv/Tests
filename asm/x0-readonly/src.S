@@ -11,7 +11,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE (RAM starts at 0x8000)
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE (data memory starts at 0x8000)
 
     addi x0, x0, 5                # deve ser ignorado
     sw   x0, 0(x5)                # grava 0

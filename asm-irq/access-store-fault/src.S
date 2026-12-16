@@ -1,9 +1,9 @@
 // RV32_EXT: M,Zicsr
 // RV32_TEST_KIND: unit
 //
-// Falha de acesso de store (causa 7): um store na ROM (BOOT_MEMORY ou FLASH, só de leitura), numa região sem
+// Falha de acesso de store (causa 7): um store na memória só de leitura (BOOT_MEMORY ou a de instruções), numa região sem
 // memória do mapa e numa janela vazia do barramento de periféricos trapa com mepc no store e mtval no endereço,
-// e não escreve (a ROM e a RAM seguem intactas). Um store em RAM válida continua funcionando.
+// e não escreve (as memórias ficam intactas). Um store válido na de dados continua funcionando.
 #include "rv32_platform.h"
 
     .section .text
@@ -11,14 +11,14 @@
 
 main:
     RVIRQ_INIT
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)
     la   t0, handler
     csrw mtvec, t0
     li   t1, 0x5A5A5A5A
-    li   s3, RV32_ROM_ADDR
+    li   s3, RV32_INSTR_ADDR
 site_rom:
-    sw   t1, 0(s3)                # store em ROM
+    sw   t1, 0(s3)                # store na memória só de leitura
     li   s4, RV32_HOLE_ADDR
 site_hole:
     sw   t1, 0(s4)                # store em região sem memória
@@ -27,7 +27,7 @@ site_slot:
     sb   t1, 0(s5)                # store numa janela de periférico vazia (byte)
     addi s6, s0, 0x80
 site_ok:
-    sw   t1, 0(s6)                # store em RAM válida: não trapa
+    sw   t1, 0(s6)                # store válido na memória de dados: não trapa
     lw   t2, 0(s6)
     bne  t1, t2, fail1
     lw   t0, 0(s0)
@@ -81,10 +81,10 @@ fail10:
 fail11:
     RVMODEL_HALT_FAIL(11)
 
-/* Registra mcause, mepc e mtval do trap k em RV32_RAM_BASE + 0x100 + 12k e retoma depois da instrução. t3 a t6 só. */
+/* Registra mcause, mepc e mtval do trap k em RV_DATA_BASE + 0x100 + 12k e retoma depois da instrução. t3 a t6 só. */
     .balign 4
 handler:
-    li   t5, RV32_RAM_BASE
+    li   t5, RV_DATA_BASE
     lw   t6, 0(t5)
     slli t4, t6, 3
     slli t3, t6, 2

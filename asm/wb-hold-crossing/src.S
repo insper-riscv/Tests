@@ -4,14 +4,14 @@
 // The datum of a load held in WB while an M operation stalls the pipeline (the multiplier and the divider take
 // more than thirty cycles) must stay the datum of that load, also when the loads cross a word and so take two steps
 // in MEM. Seven sequences mix aligned and crossing loads with multiplications, divisions and remainders, and every
-// result is stored and compared with the golden. The accesses go to the RAM of the platform.
+// result is stored and compared with the golden. The accesses go to the data memory of the platform.
 #include "rv32_platform.h"
 
     .section .text
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     addi x14, x5, 0x100           # x14 = the four-word buffer
     li   x6, 0x44F6A577
     sw   x6, 0(x14)

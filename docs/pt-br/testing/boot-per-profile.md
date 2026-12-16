@@ -9,7 +9,7 @@ Os programas de `c-boot/`, `cxx-boot/` e `c-boot-seq/` provam que a BOOT_MEMORY 
 | Programa | Pasta | O que prova |
 | :--- | :--- | :--- |
 | `boot-state` | `c-boot/` | O estado na `main`, para cada extensão que o `-march` do perfil traz: `tohost`, `fromhost` e o cabeçalho da saída padrão zerados, `mstatus`, `mie` e `mscratch` zerados com `mtvec` no tratador seguro (Zicsr), contadores correndo e sem inibição (Zicntr) e os 29 seletores, contadores e metades altas zerados (Zihpm) |
-| `boot-wait-restart` | `c-boot/` | A espera entre testes: o programa suja as palavras que a BOOT limpa, deixa uma marca na RAM, toca a campainha (`fromhost`) e salta para `rv32_wait_restart`, em `0x100`. A BOOT recomeça, o programa entra de novo, acha a marca e as palavras limpas, e termina |
+| `boot-wait-restart` | `c-boot/` | A espera entre testes: o programa suja as palavras que a BOOT limpa, deixa uma marca na memória de dados, toca a campainha (`fromhost`) e salta para `rv32_wait_restart`, em `0x100`. A BOOT recomeça, o programa entra de novo, acha a marca e as palavras limpas, e termina |
 | `boot-cxx` | `cxx-boot/` | O C++ sobre o `crt0`: construtores globais e estáticos locais, classe com função virtual, `new` e `delete`, `std::array`, `std::vector` e um `throw` capturado com a destruição dos objetos locais |
 | `boot-seq-pass`, `boot-seq-fail`, `boot-seq-hang` | `c-boot-seq/` | Os três finais possíveis de um teste (aprovado, reprovado com código e travado), para a sequência da seção 4 |
 
@@ -31,10 +31,10 @@ O `boot_profile.py` copia o repositório para `build-boot/<combinação>/`, e ne
 
 | Combinação | Perfil | Memórias |
 | :--- | :--- | :--- |
-| `rv32i` | `rv32i` | ROM e RAM no núcleo |
-| `rv32e` | `rv32e` | ROM e RAM no núcleo |
-| `rv32im_zicsr` | `rv32im_zicsr` | ROM e RAM no núcleo |
-| `caches` | `rv32im_zicclsm_zicntr_zihpm_zifencei` | ROM e RAM atrás das caches de 4 kbit |
+| `rv32i` | `rv32i` | Memórias de instruções e de dados no núcleo |
+| `rv32e` | `rv32e` | Memórias de instruções e de dados no núcleo |
+| `rv32im_zicsr` | `rv32im_zicsr` | Memórias de instruções e de dados no núcleo |
+| `caches` | `rv32im_zicclsm_zicntr_zihpm_zifencei` | Memórias de instruções e de dados atrás das caches de 4 kbit |
 
 Sem Zicsr o núcleo recusa as interrupções, que a plataforma lista como extra. Por isso a cópia dos perfis sem Zicsr perde também o bloco `interrupts` e as janelas do CLINT e do PLIC.
 
@@ -57,7 +57,7 @@ As opções `--combination` e `--phase` (`c` ou `cxx`) escolhem o que roda, e `-
 
 ## 4. Sequência na placa
 
-A etapa `boot-seq` do `board_run.py` roda os programas de `c-boot-seq/` um por vez, cada um numa execução própria do `riscv-tools run`, que grava a imagem na FLASH e toca a campainha como entre dois testes de uma suíte.
+A etapa `boot-seq` do `board_run.py` roda os programas de `c-boot-seq/` um por vez, cada um numa execução própria do `riscv-tools run`, que grava a imagem na memória de instruções e toca a campainha como entre dois testes de uma suíte.
 
 | Posição | Programa | Veredito esperado |
 | ---: | :--- | :--- |

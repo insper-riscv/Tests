@@ -10,7 +10,7 @@ paths:
 
 sim:
   parameters:
-    HAS_FLASH_CONTROLLER: true
+    SOC_FLASH_CTRL: true
     FLASH_ERASE_LATENCY: "100"
     FLASH_PROGRAM_LATENCY: "20"
   env:

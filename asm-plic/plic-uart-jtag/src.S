@@ -65,7 +65,7 @@ handler:
     lw   t2, UJ_STATUS(t3)        # the read clears the dropped bit
     sw   x0, UJ_CONTROL(t3)       # every cause off
     lw   t4, UJ_RXDATA(t3)        # pops a byte if there is one
-    li   t3, RV32_RAM_BASE
+    li   t3, RV_DATA_BASE
     sw   t4, 0x80(t3)
     RVPLIC_LOG
     li   t3, RV32_PLIC_CLAIM

@@ -5,7 +5,7 @@
 // by an instruction that uses the loaded register, stall the pipeline (d1 > 0); with one
 // instruction between the load and its use the stall is no longer (d2 <= d1); with two instructions
 // between them there is no stall at all (d3 = 0). The exact counts depend on the wait states of the
-// data memory (10, 5 and 0 on the platform with the RAM inside the core), so the program stores
+// data memory (10, 5 and 0 on the platform with the data memory inside the core), so the program stores
 // three flags instead of the counts.
 #include "rv32_platform.h"
 
@@ -13,7 +13,7 @@
     .globl main
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x6, 8
     csrw 0x323, x6                # mhpmevent3 = 8 (load-use)
     addi x20, x5, 64              # a word of data below RESULTS

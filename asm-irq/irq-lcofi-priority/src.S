@@ -17,7 +17,7 @@
 
 main:
     RVIRQ_INIT
-    li   s0, RV32_RAM_BASE
+    li   s0, RV_DATA_BASE
     sw   x0, 0(s0)
     la   s1, vectors              # 64-byte aligned
     ori  t0, s1, 1
@@ -96,9 +96,9 @@ vectors:
     j    entry_bad
     j    entry_bad
 
-/* Each entry logs its cause at RV32_RAM_BASE + 0x100 + 4k and its mepc at + 0x108 + 4k. t3 to t6 only. */
+/* Each entry logs its cause at RV_DATA_BASE + 0x100 + 4k and its mepc at + 0x108 + 4k. t3 to t6 only. */
     .macro log_entry id
-    li   t5, RV32_RAM_BASE
+    li   t5, RV_DATA_BASE
     lw   t6, 0(t5)
     slli t4, t6, 2
     add  t4, t4, t5

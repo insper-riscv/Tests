@@ -15,7 +15,7 @@
     .globl main
 
 main:
-    li   x20, RV32_RAM_BASE       # x20 = RESULTS_BASE
+    li   x20, RV_DATA_BASE       # x20 = RESULTS_BASE
     li   x30, 0                   # exception count
     la   x6, handler
     csrw mtvec, x6

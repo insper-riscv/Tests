@@ -1,4 +1,4 @@
-# The programs that use the SDRAM, on the platform with the FLASH behind the caches, with a FLASH chip of
+# The programs that use the SDRAM, on the platform with the instruction memory behind the caches, with a FLASH chip of
 # 60 clocks to the first word and 10 between the others: the result must not depend on the latency.
 extends: config.sdram-flash.yaml
 

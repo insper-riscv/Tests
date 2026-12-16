@@ -150,8 +150,8 @@ jobs:
             echo "::error::$qsf does not set VHDL_INPUT_VERSION VHDL_2008; Quartus would read the core as VHDL-1993"
             exit 1
           fi
-          for f in Insper-RISC-V/Core/src/shared/*.vhd Insper-RISC-V/Core/src/I-E/*.vhd Insper-RISC-V/Core/src/Zicclsm/*.vhd Insper-RISC-V/Core/src/M/m_decode.vhd; do
-            grep -q "Core/${f#Insper-RISC-V/Core/}" "$qsf" || { echo "::error::$f is not in $qsf"; exit 1; }
+          for f in Insper-RISC-V/Platform/Core/src/shared/*.vhd Insper-RISC-V/Platform/Core/src/I-E/*.vhd Insper-RISC-V/Platform/Core/src/Zicclsm/*.vhd Insper-RISC-V/Platform/Core/src/M/m_decode.vhd; do
+            grep -q "Core/${f#Insper-RISC-V/Platform/Core/}" "$qsf" || { echo "::error::$f is not in $qsf"; exit 1; }
           done
           config=tools/riscv_build/config.yaml
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD" "$IMAGE" \

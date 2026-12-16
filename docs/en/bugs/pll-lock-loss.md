@@ -6,7 +6,7 @@ This document describes how the PLL of the board top loses and recovers lock, an
 
 ## 1. Symptom
 
-`jtagconfig` shows a healthy board (`02B050DD 5CE(BA4|FA4)`), but operations on the In-System Memory Content Editor (`riscv-tools run`, `write_rom`, `mailbox.read_mailbox`) fail or never respond. Typical messages are `no mailbox result after 15.0s`, `quartus_stp` hanging indefinitely, and `No editable memory instance was found`. Reprogramming the board (`quartus_pgm`, even with the `.sof`) does not fix it; without the wiring of section 4, only the physical power cycle does.
+`jtagconfig` shows a healthy board (`02B050DD 5CE(BA4|FA4)`), but operations on the In-System Memory Content Editor (`riscv-tools run`, when writing the memory and when reading the verdict) fail or never respond. Typical messages are `TIMEOUT/UNKNOWN`, `quartus_stp` hanging indefinitely, and `No editable memory instance was found`. Reprogramming the board (`quartus_pgm`, even with the `.sof`) does not fix it; without the wiring of section 4, only the physical power cycle does.
 
 This situation differs from the loss of the JTAG chain ("Can't scan JTAG chain") that occurs when `quartus_sh --flow compile` and `quartus_pgm` run in separate calls. There `jtagconfig` stops seeing the chip; here it keeps seeing it.
 
@@ -21,17 +21,17 @@ A healthy `jtagconfig` guarantees only layer 1. Layer 2 stays dead when the inte
 
 ## 3. Cause chain
 
-`core_fpga_test.vhd` derives all the clocks of the design (`pll_clk_if`, `pll_clk_idexmem`, `pll_clk_wb`) from a single PLL, and the core uses `pll_clk_idexmem`. The core reset is:
+The top of the `internal-mem` platform (`core_fpga_test.vhd`) derives all the clocks of the design (`pll_clk_if`, `pll_clk_idexmem`, `pll_clk_wb`) from a single PLL, and the core uses `pll_clk_idexmem`. The core reset, which also joins the `flash_halt` signal of the instruction memory loader, is:
 
 ```vhdl
-core_reset <= (not pll_locked) or (not FPGA_RESET_N);
+core_reset <= (not pll_locked) or (not i_fpga_reset_n) or flash_halt;
 ```
 
 If `pll_locked` drops, the whole core, and with it the layer 2 debug hub, stays in reset. The PLL only tries to lock again if it receives a pulse on the `rst` port, because the IP is generated with `gui_pll_auto_reset` set to `Off` and does not re-lock by itself. Quartus warns when this port is left unconnected:
 
 ```text
 Warning: RST port on the PLL is not properly connected on instance
-pll:pll_inst|pll_0002:pll_inst|altera_pll:altera_pll_i|general[0].gpll.
+pll:inst_pll|pll_0002:pll_inst|altera_pll:altera_pll_i|general[0].gpll.
 ```
 
 With `rst` fixed at `'0'`, nothing pulses the PLL, and a lost lock never comes back. Retrying the operation does not help, reprogramming may not help, and the power cycle always helps because it reinitializes the PLL.
@@ -41,10 +41,10 @@ With `rst` fixed at `'0'`, nothing pulses the PLL, and a lost lock never comes b
 The PLL reset is wired to the physical reset button:
 
 ```vhdl
-pll_inst : entity work.pll
+inst_pll : entity work.pll
   port map (
-    refclk   => CLOCK_50,
-    rst      => not FPGA_RESET_N,
+    refclk   => i_clock_50,
+    rst      => not i_fpga_reset_n,
     ...
 ```
 

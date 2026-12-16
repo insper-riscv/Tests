@@ -1,7 +1,7 @@
 // RV32_EXT: M
 // RV32_TEST_KIND: memory
 //
-// Misaligned loads and stores that cross a word run in the RAM (Zicclsm): lw at offsets 1 to 3
+// Misaligned loads and stores that cross a word run in the data memory (Zicclsm): lw at offsets 1 to 3
 // and lh and lhu at offset 3 read the bytes of both words; sw at offsets 1 to 3 and sh at offset
 // 3 write them. The words around each store are read back to show that no other byte changed.
 #include "rv32_platform.h"
@@ -19,7 +19,7 @@
     .endm
 
 main:
-    li   x5, RV32_RAM_BASE        # x5 = RESULTS_BASE
+    li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     addi x14, x5, 0x300           # x14 = the three-word buffer
     li   x15, 0xA1B2C3D4          # value of the stores
     reset_buffer
