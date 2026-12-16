@@ -25,6 +25,7 @@ As duas são dirigidas pelo [`riscv-tools`](https://github.com/insper-riscv/Tool
 | `config.sdram-flash-irq.yaml` | Plataforma `de0-cv`: os programas de `asm-irq/` |
 | `config.sdram-flash-update.yaml`, `config.sdram-flash-update-slow.yaml`, `config.sdram-flash-bank-b.yaml` | Os programas de atualização da memória de instruções (`c-sdram-update/`), com o chip rápido e o lento, e o programa da banca B (`c-sdram-bank-b/`) |
 | `config.sdram-flash-hpm-reduced.yaml` | O `hpm-reduced` na placa, com o bitstream de 4 contadores |
+| `config.freertos.yaml` | Plataforma `modular`: os programas de `FreeRTOS/tests/`, ligados ao núcleo do FreeRTOS e ao porte (`make freertos`) |
 | `config.plic.yaml`, `config.plic-de0-cv.yaml` | Os programas de `asm-plic/` (plataforma `modular`) e de `asm-plic-de0-cv/` (simulação da `de0-cv`) |
 | `config.nano-*.yaml`, `config.lite-*.yaml`, `config.de2-115*.yaml` | Os programas de cada etapa das placas DE0-Nano, DE10-Lite e DE2-115 ([board-runner.md](../../docs/pt-br/testing/board-runner.md)) |
 | `config.platform-*.yaml` | Gerados pelo `riscv-tools platform sync`; nunca editados à mão |

@@ -18,6 +18,7 @@ Each program checks its own result and reports whether it passed. The [`riscv-to
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | Startup of each core profile and the test sequence on the board |
 | `c-sdram-update/`, `c-sdram-bank-b/` | Update over UART of the program stored in the instruction memory |
 | `c-stepper/` | Stepper motor wired to the general purpose pins |
+| `FreeRTOS/tests/` | The [FreeRTOS](https://github.com/insper-riscv/FreeRTOS) real-time operating system, as a submodule, with tasks, a timer and interrupts |
 | `asm-hpm-reduced/` | Core with fewer event counters |
 
 ### 1.2. Tools
