@@ -3,10 +3,9 @@
 --
 -- Espelho único, em VHDL, do que o platform.yaml escolhe: a base da ISA
 -- (RV64, RVE), a largura do endereço físico (ADDR_BITS), os tipos
--- derivados (word_st, reg_st, addr_st, map_addr_st), uma constante
--- ISA_*, PRIV_* ou MEM_* por extensão,
--- cache e periférico que interage com o núcleo, e o mapa de
--- memória em bytes. Todo módulo lê estas constantes e usa generate sobre
+-- derivados (word_st, reg_st, addr_st, map_addr_st), uma constante por
+-- extensão (ISA_*), recurso privilegiado (PRIV_*) e cache (MEM_*), e o mapa
+-- de memória em bytes. Todo módulo lê estas constantes e usa generate sobre
 -- elas; extensão desligada não gera lógica.
 --
 -- Este arquivo traz os valores do teste de interrupções (RV32IM_Zicsr com interrupções, contadores e Sscofpmf, memória de dados de 2 MiB, endereço de 32 bits, sem
@@ -16,9 +15,9 @@
 -- constantes e não genérico porque o Quartus Prime Lite recusa pacote
 -- genérico.
 --
--- A função check_isa confere as dependências entre as constantes e falha na
+-- A função check_config confere as dependências entre as constantes e falha na
 -- elaboração (severity failure) quando a configuração é inválida. Ela é
--- chamada uma vez, no generate da entidade de topo da cadeia (if check_isa
+-- chamada uma vez, no generate da entidade de topo da cadeia (if check_config
 -- generate), e não em constante deste pacote. A função isa_string devolve o
 -- nome da ISA configurada, como rv32i_zicclsm, para o relatório da elaboração.
 -- =============================================================================
@@ -33,11 +32,11 @@ package config_pkg is
     -- Configuração base do processador
 
     -- Base de 64 bits (RV64) quando verdadeiro, de 32 bits (RV32) quando falso.
-    constant RV64     : boolean := false;
+    constant RV64      : boolean := false;
     -- Base E (16 registradores) quando verdadeiro, base I (32) quando falso.
     constant RVE : boolean := false;
-    -- Largura do endereço físico em bits, de 16 a XLEN (o núcleo não tem MMU, então o endereço efetivo nunca passa de XLEN bits).
-    constant ADDR_BITS : natural := 32;
+    -- Perfil RISC-V que a configuração cumpre, como RVI20U32; vazio quando nenhum é declarado.
+    constant ISA_PROFILE : string := "";
 
     -- Constantes auxiliares derivadas da configuração base
 
@@ -47,6 +46,9 @@ package config_pkg is
     constant REG_BITS : natural := pick(RVE, 4, 5);
     -- Número de registradores de uso geral, 2 elevado a REG_BITS.
     constant NUM_REGS : natural := 2 ** REG_BITS;
+    -- Largura do endereço físico em bits, até XLEN, que é o valor padrão (o núcleo não tem MMU). Não há mínimo fixo:
+    -- basta o mapa de memória caber.
+    constant ADDR_BITS : natural := XLEN;
 
     -- Definições de tipos derivados da configuração base
 
@@ -64,64 +66,74 @@ package config_pkg is
 
     -- Ajuste do sistema de memória
 
-    -- Existe cache de instruções; exige INSTR_ON_BUS.
-    constant MEM_L1I      : boolean := false;
     -- A memória de instruções é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
-    constant INSTR_ON_BUS : boolean := false;
+    constant MEM_INSTR_ON_BUS : boolean := false;
     -- A memória de dados é alcançada pelo barramento (verdadeiro) ou pela porta direta do núcleo (falso).
-    constant DATA_ON_BUS  : boolean := false;
-    -- Existe cache de dados; exige DATA_ON_BUS.
-    constant MEM_L1D      : boolean := false;
+    constant MEM_DATA_ON_BUS  : boolean := false;
+    -- Existe cache de instruções (L1I); exige MEM_INSTR_ON_BUS.
+    constant MEM_L1I          : boolean := false;
+    -- Existe cache de dados (L1D); exige MEM_DATA_ON_BUS.
+    constant MEM_L1D          : boolean := false;
 
     -- Extensões de memória
 
+    -- extensions:begin memory
     -- Acesso desalinhado à memória principal atendido em hardware (Zicclsm).
     constant ISA_ZICCLSM  : boolean := true;
     -- Extensão Zifencei (fence.i) presente.
     constant ISA_ZIFENCEI : boolean := false;
+    -- extensions:end memory
 
     -- Extensões do conjunto de instruções I
 
+    -- extensions:begin base
     -- Extensão Zimop (mop.r.n e mop.rr.n) presente.
     constant ISA_ZIMOP         : boolean := false;
     -- Extensão Zicond (czero.eqz e czero.nez) presente.
     constant ISA_ZICOND        : boolean := false;
+    -- extensions:end base
 
     -- Extensões MISA
 
-    -- Extensão Zmmul (só multiplicação) presente.
+    -- extensions:begin misa
+    -- Extensão Zmmul (multiplicação) presente; obrigatória quando há M, que a contém.
     constant ISA_ZMMUL         : boolean := true;
-    -- Extensão M (multiplicação e divisão) presente; se true, Zmmul é ignorada.
+    -- Extensão M (multiplicação e divisão) presente; exige ISA_ZMMUL.
     constant ISA_M             : boolean := true;
+    -- extensions:end misa
 
     -- Extensões de controle e status
 
+    -- extensions:begin control
     -- Extensão Zicsr e tratamento de exceções do modo máquina presentes.
-    constant ISA_ZICSR         : boolean := true;
+    constant ISA_ZICSR          : boolean := true;
     -- Interrupções de máquina presentes (mip e mie); exige ISA_ZICSR.
-    constant PRIV_M_INTERRUPTS    : boolean := true;
+    constant PRIV_M_INTERRUPTS  : boolean := true;
     -- Falhas de acesso (causas 1, 5 e 7) geradas fora do mapa válido; exige ISA_ZICSR.
     constant PRIV_ACCESS_FAULTS : boolean := true;
     -- Extensão Zicntr (mcycle, minstret, time) presente; exige ISA_ZICSR.
-    constant ISA_ZICNTR        : boolean := true;
+    constant ISA_ZICNTR         : boolean := true;
     -- Extensão Zihpm (contadores de eventos) presente; exige ISA_ZICSR.
-    constant ISA_ZIHPM         : boolean := true;
+    constant ISA_ZIHPM          : boolean := true;
     -- Extensão Sscofpmf (estouro de contador de eventos) presente; exige ISA_ZIHPM e PRIV_M_INTERRUPTS.
-    constant ISA_SSCOFPMF      : boolean := true;
+    constant ISA_SSCOFPMF       : boolean := true;
+    -- extensions:end control
 
     -- Extensões Hint
 
+    -- extensions:begin hint
     -- Extensão Zihintntl (dicas ntl.*) presente.
     constant ISA_ZIHINTNTL     : boolean := false;
     -- Extensão Zihintpause (dica pause) presente.
     constant ISA_ZIHINTPAUSE   : boolean := false;
+    -- extensions:end hint
 
     -- Constantes derivadas de dependências entre extensões
 
     -- Algum contador de hardware presente, Zicntr ou Zihpm.
-    constant CAP_COUNTERS    : boolean := ISA_ZICNTR or ISA_ZIHPM;
+    constant CAP_COUNTERS       : boolean := ISA_ZICNTR or ISA_ZIHPM;
 
-    -- Configurações das memórias principais (BOOT, $I, memória de instruções, $D e memória de dados).
+    -- Configurações das memórias principais (BOOT, $I, instruções, $D e dados).
 
     -- Configurações da BOOT_MEMORY (memória de inicialização).
 
@@ -134,21 +146,21 @@ package config_pkg is
 
     -- Configurações da memória de instruções
 
-    -- Largura em bits da janela de endereços da cache de instruções, se cache estiver habilitada (12 = 4 KiB).
-    constant I_CACHE_WINDOW_BITS : natural    := 12;
+    -- Largura em bits da janela de tag da cache de instruções, de 26 a 29 (26 = 64 MiB).
+    constant MEM_L1I_WINDOW_BITS : natural    := 26;
     -- Base da memória de instruções em bytes, logo depois da BOOT_MEMORY.
-    constant INSTR_BASE          : map_addr_st := resize(unsigned'(x"00001000"), ADDR_BITS + 1);
+    constant INSTR_BASE          : map_addr_st := resize_exact(unsigned'(x"00001000"), ADDR_BITS + 1);
     -- Fim exclusivo da memória de instruções em bytes.
-    constant INSTR_END           : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
+    constant INSTR_END           : map_addr_st := resize_exact(unsigned'(x"00008000"), ADDR_BITS + 1);
 
     -- Configurações da memória de dados
 
-    -- Largura em bits da janela de endereços da cache de dados, se cache estiver habilitada (12 = 4 KiB).
-    constant D_CACHE_WINDOW_BITS : natural    := 12;
+    -- Largura em bits da janela de tag da cache de dados, de 26 a 29 (26 = 64 MiB).
+    constant MEM_L1D_WINDOW_BITS : natural    := 26;
     -- Base da memória de dados em bytes.
-    constant DATA_BASE          : map_addr_st := resize(unsigned'(x"00008000"), ADDR_BITS + 1);
+    constant DATA_BASE           : map_addr_st := resize_exact(unsigned'(x"00008000"), ADDR_BITS + 1);
     -- Fim exclusivo da memória de dados em bytes.
-    constant DATA_END           : map_addr_st := resize(unsigned'(x"00200000"), ADDR_BITS + 1);
+    constant DATA_END            : map_addr_st := resize_exact(unsigned'(x"00200000"), ADDR_BITS + 1);
 
     -- Devolve o nome da ISA configurada, como rv32im_zicclsm, na ordem canônica das extensões.
     function isa_string return string;
@@ -156,7 +168,7 @@ package config_pkg is
     -- Confere as dependências entre as constantes e falha na elaboração quando a configuração é
     -- inválida; devolve sempre verdadeiro.
 
-    function check_isa return boolean;
+    function check_config return boolean;
 
 end package config_pkg;
 
@@ -205,6 +217,7 @@ package body config_pkg is
         add_if(not RV64, "rv32");
         add_if(RVE, "e");
         add_if(not RVE, "i");
+        -- extensions:begin isa_string
         add_if(ISA_M, "m");
         add_if(ISA_ZICCLSM, "_zicclsm");
         add_if(ISA_ZICNTR, "_zicntr");
@@ -217,11 +230,12 @@ package body config_pkg is
         add_if(ISA_ZIMOP, "_zimop");
         add_if(ISA_ZMMUL and not ISA_M, "_zmmul");
         add_if(ISA_SSCOFPMF, "_sscofpmf");
+        -- extensions:end isa_string
         return text(1 to count);
 
     end function isa_string;
 
-    function check_isa return boolean is
+    function check_config return boolean is
 
         -- Um, na largura de map_addr_st, base das potências de dois do mapa.
         constant ONE       : map_addr_st := to_unsigned(1, ADDR_BITS + 1);
@@ -230,6 +244,7 @@ package body config_pkg is
 
     begin
 
+        -- extensions:begin rules
         assert not ISA_M or ISA_ZMMUL
             report "M exige Zmmul"
             severity failure;
@@ -245,9 +260,18 @@ package body config_pkg is
         assert not PRIV_ACCESS_FAULTS or ISA_ZICSR
             report "Falhas de acesso exigem Zicsr"
             severity failure;
-        assert ADDR_BITS >= 16 and ADDR_BITS <= 64
-            report "ADDR_BITS fora de 16..64"
+        -- extensions:end rules
+        -- extensions:begin profiles
+        assert ISA_PROFILE = "" or ISA_PROFILE = "RVI20U32"
+            report "ISA_PROFILE desconhecido"
             severity failure;
+        assert ISA_PROFILE /= "RVI20U32" or not RV64
+            report "RVI20U32 exige XLEN 32"
+            severity failure;
+        assert ISA_PROFILE /= "RVI20U32" or not RVE
+            report "RVI20U32 exige a base I"
+            severity failure;
+        -- extensions:end profiles
         assert ADDR_BITS <= XLEN
             report "ADDR_BITS maior que XLEN"
             severity failure;
@@ -261,25 +285,25 @@ package body config_pkg is
             report "A memoria de instruções deve comecar depois da BOOT_MEMORY"
             severity failure;
         assert INSTR_BASE < INSTR_END
-            report "A memória de instruções deve ter tamanho positivo"
+            report "A memoria de instruções deve ter tamanho positivo"
             severity failure;
         assert INSTR_END <= DATA_BASE
-            report "A memoria de instruções deve terminar antes da memória de dados"
+            report "A memoria de instruções deve terminar antes da memoria de dados"
             severity failure;
         assert DATA_BASE < DATA_END
-            report "A memória de dados deve ter tamanho positivo"
+            report "A memoria de dados deve ter tamanho positivo"
             severity failure;
         assert DATA_END <= SPACE_END
-            report "A memória de dados deve caber no espaço de endereços fisico"
+            report "A memoria de dados deve caber no espaço de endereços fisico"
             severity failure;
-        assert not MEM_L1I or INSTR_ON_BUS
-            report "Cache de instruções exige INSTR_ON_BUS"
+        assert not MEM_L1I or MEM_INSTR_ON_BUS
+            report "Cache de instruções exige MEM_INSTR_ON_BUS"
             severity failure;
-        assert not MEM_L1D or DATA_ON_BUS
-            report "Cache de dados exige DATA_ON_BUS"
+        assert not MEM_L1D or MEM_DATA_ON_BUS
+            report "Cache de dados exige MEM_DATA_ON_BUS"
             severity failure;
         return true;
 
-    end function check_isa;
+    end function check_config;
 
 end package body config_pkg;
