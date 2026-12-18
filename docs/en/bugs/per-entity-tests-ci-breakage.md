@@ -19,13 +19,13 @@ An entry with `"skip": true` and a `"skip_reason"` stays out of the full sweep; 
 
 ## 3. Why the `instructions` group is skipped
 
-The simulation top instantiates two instruction memories, one for the BOOT_MEMORY (generic `boot_memory_file`) and one for the instruction memory (generic `rom_file`). The ten entries of the group only pass `ROM_FILE`. The BOOT_MEMORY then uses the default of the entity, `default.hex`, which does not exist, and the elaboration fails before any test.
+The simulation top instantiates two instruction memories, one for the BOOT_MEMORY (generic `boot_memory_file`) and one for the instruction memory (generic `instr_file`). The ten entries of the group only pass `INSTR_FILE`. The BOOT_MEMORY then uses the default of the entity, `default.hex`, which does not exist, and the elaboration fails before any test.
 
 Passing `boot_memory_file` would make the elaboration pass, but the tests would still be wrong.
 
 | Assumption of the tests | What the hardware does |
 | :--- | :--- |
-| The reset executes the content of `rom_file` from address 0 | The reset enters through the BOOT_MEMORY, and the instruction memory starts at `0x1000` |
+| The reset executes the content of `instr_file` from address 0 | The reset enters through the BOOT_MEMORY, and the instruction memory starts at `0x1000` |
 | The PC of instruction $n$ is $4n$, with no bubbles | The jump from the BOOT_MEMORY shifts the PC and adds bubbles |
 | The top has the `CLK` port | The clock port of the top is `i_clk` |
 

@@ -2,7 +2,7 @@
 
 🌐 [Português](../../pt-br/testing/interrupt-programs.md) · [English](interrupt-programs.md)
 
-The programs in `asm-irq/` verify the interrupt entry of the `Core` with real executable code. Each one checks itself and ends by writing to `tohost`. `tests/python` builds them, loads them into the `core` with `has_interrupts` and runs them against a CLINT model.
+The programs in `asm-irq/` verify the interrupt entry of the `Core` with real executable code. Each one checks itself and ends by writing to `tohost`. `tests/python` builds them, loads them into the `core` with `priv_m_interrupts` and runs them against a CLINT model.
 
 ## 1. Programs
 

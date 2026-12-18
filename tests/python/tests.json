@@ -81,7 +81,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.one",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/build/one.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/build/one.hex"
         }
     },
     "two": {
@@ -166,7 +166,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.two",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/build/two.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/build/two.hex"
         }
     },
     "three": {
@@ -251,7 +251,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.three",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/build/three.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/build/three.hex"
         }
     },
     "four": {
@@ -336,7 +336,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.four",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/build/four.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/build/four.hex"
         }
     },
     "five": {
@@ -421,7 +421,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.five",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/build/five.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/build/five.hex"
         }
     },
     "six": {
@@ -506,7 +506,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.six",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/build/six.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/build/six.hex"
         }
     },
     "MUL": {
@@ -591,7 +591,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.mul",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/test_mul.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/test_mul.hex"
         }
     },
     "FWD": {
@@ -676,7 +676,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.fwd",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/test_fwd.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/test_fwd.hex"
         }
     },
     "LOAD_USE": {
@@ -761,7 +761,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.load_use",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/test_load_use.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/test_load_use.hex"
         }
     },
     "MEXT": {
@@ -846,7 +846,7 @@
         ],
         "test_module": "tests.python.unittests.instructions.mext",
         "parameters": {
-            "ROM_FILE": "tests/python/unittests/instructions/codes/test_mext.hex"
+            "INSTR_FILE": "tests/python/unittests/instructions/codes/test_mext.hex"
         }
     },
     "irq-programs": {
