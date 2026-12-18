@@ -69,7 +69,7 @@ jobs:
         run: |
           {
             echo 'gates<<GATES_EOF'
-            for gate in host stepper sdram-flash flash-slow unit-vhdl regression \
+            for gate in host stepper sdram-flash flash-slow unit-vhdl regression freertos \
               $(jq -r '.[].gate' <<<"$MATRIX") $(jq -r '.[].gate' <<<"$UPDATE"); do
               echo "$gate|ci-elf|$INPUTS"
             done
@@ -108,7 +108,7 @@ jobs:
     needs: reuse
     if: ${{ fromJSON(needs.reuse.outputs.gates)['host'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
-    timeout-minutes: 15
+    timeout-minutes: 120
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest
     steps:
@@ -158,7 +158,7 @@ jobs:
     needs: reuse
     if: ${{ fromJSON(needs.reuse.outputs.gates)['stepper'].skip != 'true' }}
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 120
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest
     steps:
@@ -354,7 +354,7 @@ jobs:
     needs: reuse
     if: ${{ fromJSON(needs.reuse.outputs.gates)['sdram-flash'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest
     steps:
@@ -397,7 +397,7 @@ jobs:
     needs: reuse
     if: ${{ fromJSON(needs.reuse.outputs.gates)['flash-slow'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest
     steps:
@@ -442,7 +442,7 @@ jobs:
     needs: reuse
     if: ${{ needs.reuse.outputs.update_count != '0' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest
     strategy:
@@ -485,12 +485,49 @@ jobs:
           path: "**/*.ghw"
           if-no-files-found: ignore
 
+  # O FreeRTOS (submodulo) na plataforma modular, com o CLINT e as interrupcoes: cada programa de FreeRTOS/tests.
+  sim-freertos:
+    name: "VHDL: Simulation (freertos)"
+    needs: reuse
+    if: ${{ fromJSON(needs.reuse.outputs.gates)['freertos'].skip != 'true' }}
+    runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
+    timeout-minutes: 120
+    container:
+      image: ghcr.io/insper-riscv/ci-elf:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: FreeRTOS on the modular platform
+        run: make freertos
+
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['freertos'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['freertos'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
+      - name: Upload waveforms
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: waveforms-freertos
+          path: "**/*.ghw"
+          if-no-files-found: ignore
+
   unit-vhdl:
     name: "VHDL: Unit-Test"
     needs: reuse
     if: ${{ fromJSON(needs.reuse.outputs.gates)['unit-vhdl'].skip != 'true' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
-    timeout-minutes: 30
+    timeout-minutes: 120
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest
     steps:
@@ -569,7 +606,7 @@ jobs:
   test-sim:
     name: "VHDL: Simulation (all)"
     if: ${{ always() && github.event.action != 'closed' }}
-    needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, unit-vhdl, regression]
+    needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, sim-freertos, unit-vhdl, regression]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:

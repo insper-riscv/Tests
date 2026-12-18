@@ -67,6 +67,8 @@ The CI runs the jobs below on every Pull Request.
 | `VHDL: Simulation (all)` | Passes when none of the jobs it depends on failed or was cancelled; `VHDL: Simulation (stepper-motor)` is not among them |
 | `CI: Reuse` | Computes, for each simulation and for each profile of the matrix, the key of the inputs and takes out of the CI the ones that already passed with the same key |
 
+Each simulation test job has a 2-hour time limit.
+
 The key of a simulation is the hash of the versioned tree without the documentation and without the other workflows, with the commit of the `Insper-RISC-V` submodule, and of the digest of the `ci-elf` image. A manual run never reuses a pass. The test on the board (`FPGA: Real-Test`) depends on the state of the board and is never reused.
 
 When adding, renaming, or removing any versioned file, immediately update:

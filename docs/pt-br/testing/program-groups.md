@@ -80,6 +80,16 @@ riscv-tools --config tools/riscv_build/config.plic-de0-cv.yaml sim
 
 O mapa dos programas está em `include-plic/` (modular) e `include-plic-de0-cv/`, e as macros comuns em `include-plic/rv32_plic_macros.h`. Com `SIM_TRACE_IRQ=1` na frente do comando de simulação, o testbench registra cada mudança das linhas do PLIC e do `MEIP`. Os mesmos programas rodam na placa com o `fpga-*` que tiver as fontes, depois de `generate-header` e `compile`.
 
+## 8. FreeRTOS
+
+Os programas de `FreeRTOS/tests/` rodam na plataforma `modular`, que tem o CLINT, o bloco que conta o tempo e gera a interrupção periódica do escalonador. Cada um é ligado ao núcleo do FreeRTOS, ao porte RV32 e ao `FreeRTOSConfig.h` do submódulo `FreeRTOS`, e encerra com código 0 quando passa. O comando roda na imagem, a partir da raiz do repositório.
+
+```bash
+make freertos
+```
+
+A preparação regrava, para o perfil `rv32im_zicsr`, arquivos do mapa de memória no submódulo `Insper-RISC-V`. O comando `git -C Insper-RISC-V checkout .` os restaura.
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

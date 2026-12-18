@@ -28,6 +28,8 @@ tools/riscv_build/include-plic-de0-cv/rv32_test.h
 tools/riscv_build/config.generated.yaml
 tools/riscv_build/config.variation.yaml
 tools/riscv_build/config.generated-plic.yaml
+tools/riscv_build/config.generated-freertos.yaml
+build-freertos/
 # Checked-in .hex fixtures for the instruction-level cocotb tests
 # (see tests/python/unittests/instructions/) — the bare `build/` rule
 # above would otherwise swallow this one, ported from RV32IM's own
