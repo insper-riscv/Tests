@@ -2,7 +2,7 @@
 
 🌐 [Português](interrupt-programs.md) · [English](../../en/testing/interrupt-programs.md)
 
-Os programas de `asm-irq/` verificam a tomada de interrupção do `Core` com código executável de verdade. Cada um se confere sozinho e termina gravando em `tohost`. O `tests/python` os monta, carrega no `core` com `has_interrupts` e os executa contra um modelo do CLINT.
+Os programas de `asm-irq/` verificam a tomada de interrupção do `Core` com código executável de verdade. Cada um se confere sozinho e termina gravando em `tohost`. O `tests/python` os monta, carrega no `core` com `priv_m_interrupts` e os executa contra um modelo do CLINT.
 
 ## 1. Programas
 
