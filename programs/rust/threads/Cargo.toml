@@ -1,0 +1,17 @@
+[package]
+name = "matmul-threads"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+test = false
+bench = false
+doctest = false
+crate-type = ["staticlib"]
+
+[dependencies]
+matmul-kernel = { path = "../kernel" }
+freertos-threads = { path = "../../../FreeRTOS/rust/freertos-threads" }
