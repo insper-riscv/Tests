@@ -1,5 +1,5 @@
 /* O mapa de memória das plataformas fpga-external-data, fpga-external, fpga-uart-jtag e fpga-uart-pins
- * (Insper-RISC-V, src/cyclone-v), como números simples que um programa em assembly usa tanto quanto um em C.
+ * (Platform, src/test/board), como números simples que um programa em assembly usa tanto quanto um em C.
  * Deve coincidir com o platform.yaml de cada uma, que o `check-memory-map` verifica.
  *
  * Os números ficam em #define (e não em constexpr ou enum) porque o assembly (.S) inclui este arquivo e só o

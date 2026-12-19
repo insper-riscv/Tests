@@ -63,7 +63,7 @@ class RepositoryHeadersTests(unittest.TestCase):
         self.assertEqual(on_disk, set(mapping))
 
     @unittest.skipUnless(
-        (Path(check.PLATFORMS_ROOT) / "src").is_dir(), "o submódulo Insper-RISC-V não está inicializado"
+        (Path(check.PLATFORMS_ROOT) / "src").is_dir(), "o submódulo Platform não está inicializado"
     )
     def test_every_header_matches_the_platform_it_belongs_to(self) -> None:
         problems = check.check_all()

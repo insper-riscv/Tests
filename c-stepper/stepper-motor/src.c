@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #include "rv32_test.h"
-#include "../../Insper-RISC-V/Platform/Peripherals/src/GPIO/soc/driver/c/rv32_gpio.h"
+#include "../../Platform/Peripherals/src/GPIO/soc/driver/c/rv32_gpio.h"
 
 /* Máscara das quatro entradas IN1 a IN4 do ULN2003. */
 static constexpr uint32_t MOTOR_OUTPUT_MASK = UINT32_C(0xF);

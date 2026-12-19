@@ -1,4 +1,4 @@
-/* A atualização de programa da FLASH, do lado do firmware (frente E do plano do Insper-RISC-V).
+/* A atualização de programa da FLASH, do lado do firmware (frente E do plano do Platform).
  *
  * O host envia a imagem de uma banca pela UART JTAG com `riscv-tools flash-image send`: primeiro a página de
  * cabeçalho de 256 bytes e depois a carga, tantos bytes quanto o cabeçalho diz, sem enquadramento. O firmware

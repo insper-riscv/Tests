@@ -1,7 +1,7 @@
 """Roda os programas de boot do Tests num perfil, na plataforma modular simulada, e confere a BOOT montada.
 
 Cada combinação (``COMBINATIONS``) é um perfil do núcleo mais uma arquitetura de memórias. O roteiro copia o
-repositório para uma pasta de trabalho, ajusta ali o ``platform.yaml`` da plataforma modular do Insper-RISC-V
+repositório para uma pasta de trabalho, ajusta ali o ``platform.yaml`` da plataforma modular do Platform
 (sem tocar no submódulo), regenera o mapa, a ``boot_config.h`` e o ``config_pkg`` para o perfil, monta a BOOT e
 roda os programas de ``c-boot/`` (e os de ``cxx-boot/``, quando a toolchain tem a ``libstdc++`` do perfil) na
 simulação com o GHDL. Depois confere o que o disassembly e a tabela de símbolos da BOOT têm de mostrar.
@@ -24,7 +24,7 @@ from typing import Any
 import yaml
 
 TESTS_ROOT = Path(__file__).resolve().parents[2]
-PLATFORM = "Insper-RISC-V/src/simulation/modular"
+PLATFORM = "Platform/src/test/modular"
 OBJDUMP = "riscv32-unknown-elf-objdump"
 NM = "riscv32-unknown-elf-nm"
 
@@ -170,7 +170,7 @@ def adjust_platform(work: Path, combination: Combination, cxx: bool) -> None:
         drop_interrupts(platform)
     if cxx:
         platform["generate"]["specs"]["cxx"] = True
-        platform["generate"]["syscalls"] = {"path": f"{PLATFORM.removeprefix('Insper-RISC-V/')}/runtime/syscalls.c"}
+        platform["generate"]["syscalls"] = {"path": f"{PLATFORM.removeprefix('Platform/')}/runtime/syscalls.c"}
     platform_file.write_text(yaml.safe_dump(platform, sort_keys=False), encoding="utf-8")
     if cxx:
         config_file = work / PLATFORM / "config.yaml"
@@ -241,11 +241,11 @@ def prepare(work: Path, combination: Combination, cxx: bool, log: Path, timeout_
         [
             "riscv-tools",
             "--root",
-            "Insper-RISC-V",
+            "Platform",
             *options,
             "generate-memory-map",
             "--platform",
-            "src/simulation/modular/platform.yaml",
+            "src/test/modular/platform.yaml",
         ],
         [
             "riscv-tools",
@@ -253,7 +253,7 @@ def prepare(work: Path, combination: Combination, cxx: bool, log: Path, timeout_
             "platform",
             "sync",
             "--prefix",
-            "Insper-RISC-V",
+            "Platform",
             "--source",
             f"{PLATFORM}/config.yaml",
             "--output",

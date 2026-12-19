@@ -44,7 +44,7 @@ O `mtime` soma 1 por ciclo, o `mtimecmp` vale tudo em 1 após o reset e a linha 
 uv run python tests/python/runner.py irq-programs
 ```
 
-O comando exige a toolchain RISC-V no `PATH`, como a imagem `ci-elf`. O ponteiro do submódulo `Insper-RISC-V` precisa trazer o `Core` com a tomada de interrupção.
+O comando exige a toolchain RISC-V no `PATH`, como a imagem `ci-elf`. O ponteiro do submódulo `Platform` precisa trazer o `Core` com a tomada de interrupção.
 
 ---
 

@@ -7,6 +7,7 @@
 | Document | Contents |
 | :--- | :--- |
 | [Repository map](testing/repository-layout.md) | What is in each folder and the prerequisites |
+| [Base programs](testing/base-programs.md) | The same matrix product in C, C++ and Rust, simulated and debugged on Spike |
 | [Commands by group](testing/program-groups.md) | How to run UART, stepper motor, counters, SDRAM and PLIC |
 | [Configurations and new tests](../../tools/riscv_build/README.en.md) | The configuration files and how to write a test |
 | [VHDL tests](../../tests/python/README.en.md) | cocotb tests that need the simulation top |

@@ -44,7 +44,7 @@ The model has the layout of the SiFive CLINT, with 32-bit accesses and the low h
 uv run python tests/python/runner.py irq-programs
 ```
 
-The command needs the RISC-V toolchain on the `PATH`, as in the `ci-elf` image. The pointer of the `Insper-RISC-V` submodule must bring the `Core` with the interrupt entry.
+The command needs the RISC-V toolchain on the `PATH`, as in the `ci-elf` image. The pointer of the `Platform` submodule must bring the `Core` with the interrupt entry.
 
 ---
 

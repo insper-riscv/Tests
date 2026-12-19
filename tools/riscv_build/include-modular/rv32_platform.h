@@ -1,4 +1,4 @@
-/* O mapa de memória da plataforma modular (Insper-RISC-V, src/simulation/modular), como números simples que
+/* O mapa de memória da plataforma modular (Platform, src/test/modular), como números simples que
  * um programa em assembly usa tanto quanto um em C. O mesmo mapa vale para toda combinação de memórias e
  * caches. Deve coincidir com o platform.yaml da plataforma, que o `check-memory-map` verifica.
  *

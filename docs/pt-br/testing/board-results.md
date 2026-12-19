@@ -6,9 +6,9 @@
 
 | Item | Valor |
 | :--- | :--- |
-| Bitstream completo | `de0-cv.sof` do Insper-RISC-V `ceea999` (perfil `rv32im_zicclsm_zicntr_zihpm_zifencei` com Zimop, Zicond, Zihintntl, Zihintpause, interrupções com PLIC e o controlador de FLASH), semente 1, 29 contadores de 64 bits |
+| Bitstream completo | `de0-cv.sof` do Platform `ceea999` (perfil `rv32im_zicclsm_zicntr_zihpm_zifencei` com Zimop, Zicond, Zihintntl, Zihintpause, interrupções com PLIC e o controlador de FLASH), semente 1, 29 contadores de 64 bits |
 | Bitstream reduzido | O mesmo código com `HPM_COUNTERS=4 HPM_WIDTH=40` (`de0-cv_synth.tcl 1 HPM_COUNTERS=4 HPM_WIDTH=40`), 4 contadores de 40 bits |
-| Os cinco programas do `board_update.py` | Repetidos com os bitstreams completo e reduzido do Insper-RISC-V `1c2137d` (SDRAM a 100 MHz e fase do núcleo em 8250 ps), com o mesmo resultado nas duas placas |
+| Os cinco programas do `board_update.py` | Repetidos com os bitstreams completo e reduzido do Platform `1c2137d` (SDRAM a 100 MHz e fase do núcleo em 8250 ps), com o mesmo resultado nas duas placas |
 | Clock do núcleo | 50 MHz (pior folga de setup do Quartus: -0,745 ns) |
 | Placas | notebook (`/tmp/de0cv-laptop.lock`) e PC1 (`/tmp/de0cv-ws.lock`), em paralelo, lista repartida por `--part 0/2` e `1/2` |
 | Runner | [board-runner.md](board-runner.md) |
@@ -199,7 +199,7 @@
 
 ## 6. Núcleo a 76,923 MHz
 
-O bitstream da frente de frequência (Insper-RISC-V `a612e9c`, núcleo e busca a 76,923077 MHz com a fase do núcleo em 7500 ps, semente 5, pior folga de setup do núcleo +0,707 ns) rodou na placa da PC1 (`/tmp/de0cv-ws.lock`, `board_run.py run --board ws --stages sdram irq regression`, Tests `c990ab0`).
+O bitstream da frente de frequência (Platform `a612e9c`, núcleo e busca a 76,923077 MHz com a fase do núcleo em 7500 ps, semente 5, pior folga de setup do núcleo +0,707 ns) rodou na placa da PC1 (`/tmp/de0cv-ws.lock`, `board_run.py run --board ws --stages sdram irq regression`, Tests `c990ab0`).
 
 | Etapa | Programas | PASS | FAIL | TIMEOUT |
 | :--- | ---: | ---: | ---: | ---: |
@@ -212,7 +212,7 @@ Uma rodada anterior, com o RTL que ainda trazia o atributo `maxfan` e os testes 
 
 ## 7. Projeto gerado pelo `board generate`
 
-O bitstream do projeto que o `riscv-tools program` escreve e compila (Insper-RISC-V `a3d9d03`, semente 5, pior folga de setup +0,759 ns) rodou na placa do notebook (`/tmp/de0cv-laptop.lock`, `board_run.py run --host laptop`) com os 161 programas da seção 6.
+O bitstream do projeto que o `riscv-tools program` escreve e compila (Platform `a3d9d03`, semente 5, pior folga de setup +0,759 ns) rodou na placa do notebook (`/tmp/de0cv-laptop.lock`, `board_run.py run --host laptop`) com os 161 programas da seção 6.
 
 | Etapa | Programas | PASS | FAIL | TIMEOUT |
 | :--- | ---: | ---: | ---: | ---: |
@@ -225,7 +225,7 @@ O `hpm-cpi` falhava nesta placa com o bitstream gerado e com o escrito à mão. 
 
 ## 8. Outras placas
 
-Os programas do Tests rodaram também nas placas abaixo, com o `board_run.py` e as etapas de cada uma ([board-runner.md](board-runner.md)). A descrição, o cabimento e o tempo de cada plataforma estão nos documentos de placa do submódulo `Insper-RISC-V`.
+Os programas do Tests rodaram também nas placas abaixo, com o `board_run.py` e as etapas de cada uma ([board-runner.md](board-runner.md)). A descrição, o cabimento e o tempo de cada plataforma estão nos documentos de placa do submódulo `Platform`.
 
 | Placa | Etapa | Programas | Resultado | Fora da lista |
 | :--- | :--- | ---: | :--- | :--- |

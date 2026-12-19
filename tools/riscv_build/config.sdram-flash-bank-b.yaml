@@ -3,7 +3,7 @@
 extends: config.platform-de0-cv-emulated.yaml
 
 toolchain:
-  specs: Insper-RISC-V/src/cyclone-v/de0-cv-emulated/runtime/rv32im-fpga-bank-b.specs
+  specs: Platform/src/test/board/de0-cv-emulated/runtime/rv32im-fpga-bank-b.specs
 
 flash_image: {bank: B, version: 2}
 

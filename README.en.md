@@ -2,7 +2,7 @@
 
 🌐 [Português](README.md) · [English](README.en.md)
 
-Test suite of the `RV32` RISC-V core of [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V): C and assembly programs for simulation and FPGA boards.
+Test suite of the `RV32` RISC-V core of [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V), on the platforms of [Platform](https://github.com/insper-riscv/Platform): C and assembly programs for simulation and FPGA boards.
 
 Each program checks its own result and reports whether it passed. The [`riscv-tools`](https://github.com/insper-riscv/Tools) package compiles, simulates and runs the programs.
 
@@ -18,6 +18,7 @@ Each program checks its own result and reports whether it passed. The [`riscv-to
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | Startup of each core profile and the test sequence on the board |
 | `c-sdram-update/`, `c-sdram-bank-b/` | Update over UART of the program stored in the instruction memory |
 | `c-stepper/` | Stepper motor wired to the general purpose pins |
+| `programs/` | The same matrix product in C, C++ and Rust, without an operating system and in threads ([base programs](docs/en/testing/base-programs.md)) |
 | `FreeRTOS/tests/` | The [FreeRTOS](https://github.com/insper-riscv/FreeRTOS) real-time operating system, as a submodule, with a two-task program switched by the timer interrupt |
 | `asm-hpm-reduced/` | Core with fewer event counters |
 
@@ -28,6 +29,7 @@ Each program checks its own result and reports whether it passed. The [`riscv-to
 | `tools/riscv_build/` | `riscv-tools` configurations, one per platform and program group |
 | `tools/board/` | Runs the programs on the boards |
 | `tools/regression/` | Runs the full regression and compares with the Spike reference simulator |
+| `tools/programs/`, `tools/sim/` | Simulate and debug the base programs and run the matrix of Z extensions |
 | `tools/boot/`, `tools/headers/`, `tools/flash_update/` | Check the boot and the headers and build the update image |
 | `tests/host/`, `tests/python/` | Tests of the tools on the computer and tests in VHDL |
 
