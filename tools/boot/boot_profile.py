@@ -77,7 +77,7 @@ class Combination:
         return frozenset([*letters, *rest])
 
     @property
-    def has_zicsr(self) -> bool:
+    def isa_zicsr(self) -> bool:
         """Diz se o núcleo do perfil tem os CSR, que Zicntr e Zihpm exigem.
 
         Returns
@@ -166,7 +166,7 @@ def adjust_platform(work: Path, combination: Combination, cxx: bool) -> None:
     """
     platform_file = work / PLATFORM / "platform.yaml"
     platform: dict[str, Any] = yaml.safe_load(platform_file.read_text(encoding="utf-8"))
-    if not combination.has_zicsr:
+    if not combination.isa_zicsr:
         drop_interrupts(platform)
     if cxx:
         platform["generate"]["specs"]["cxx"] = True
@@ -386,7 +386,7 @@ def boot_problems(combination: Combination, size: int, text: str, wait: int | No
     has_fencei = "fence.i" in text
     if has_fencei != ("zifencei" in combination.extensions):
         problems.append(f"fence.i {'presente' if has_fencei else 'ausente'} contra o perfil {combination.profile}")
-    if not combination.has_zicsr and _CSR_INSTRUCTION.search(text):
+    if not combination.isa_zicsr and _CSR_INSTRUCTION.search(text):
         problems.append("a BOOT tem instrução de CSR num perfil sem Zicsr")
     return problems
 
