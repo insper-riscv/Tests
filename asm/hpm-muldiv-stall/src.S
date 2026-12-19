@@ -13,8 +13,8 @@ main:
     li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
     li   x6, 1
     csrw 0x323, x6                # mhpmevent3 = 1 (muldiv stall)
-    li   x11, 1000
-    li   x12, 7
+    li   x11, 0x7FFFFFFF         # 31 bits: o divisor pula os zeros à esquerda
+    li   x12, 15123097           # quociente 142
 
     csrr x10, 0xB03
     addi x20, x0, 1
