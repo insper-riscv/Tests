@@ -14,6 +14,12 @@
 
 The command exits with an error when a program fails, when a stage does not prepare, or when Spike differs from the simulation on a program without a classification.
 
+Each stage runs alone with `--stage`, and the comparison with Spike only happens when the first stage is one of the chosen ones.
+
+```bash
+make regression ARGS="--stage de0-cv-sdram"
+```
+
 ## 2. Plan
 
 The `plan.json` file defines everything the regression runs.

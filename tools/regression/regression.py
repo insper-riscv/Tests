@@ -393,7 +393,38 @@ def run_sim_stages(plan: dict[str, Any], report_dir: Path) -> list[StageResult]:
     return results
 
 
-def regression(skip_spike: bool, report_dir: Path) -> int:
+def select_stages(plan: dict[str, Any], names: list[str]) -> dict[str, Any]:
+    """Reduz o plano às etapas pedidas, na ordem do plano.
+
+    A verificação cruzada com o Spike compara com a primeira etapa do plano, então só roda quando ela é
+    escolhida.
+
+    Parameters
+    ----------
+    plan : dict of {str: Any}
+        O plano.
+    names : list of str
+        As etapas; vazia escolhe todas.
+
+    Returns
+    -------
+    dict of {str: Any}
+        O plano com as etapas escolhidas.
+
+    Raises
+    ------
+    ValueError
+        Uma etapa que o plano não tem.
+    """
+    if not names:
+        return plan
+    unknown = sorted(set(names) - {s["name"] for s in plan["stages"]})
+    if unknown:
+        raise ValueError(f"etapas desconhecidas: {', '.join(unknown)}")
+    return {**plan, "stages": [s for s in plan["stages"] if s["name"] in names]}
+
+
+def regression(skip_spike: bool, report_dir: Path, names: list[str] | None = None) -> int:
     """Executa a regressão completa e escreve o relatório.
 
     Parameters
@@ -402,6 +433,8 @@ def regression(skip_spike: bool, report_dir: Path) -> int:
         Pula a verificação cruzada.
     report_dir : Path
         Pasta dos logs e do relatório.
+    names : list of str, optional
+        As etapas a rodar; sem elas, todas.
 
     Returns
     -------
@@ -409,13 +442,15 @@ def regression(skip_spike: bool, report_dir: Path) -> int:
         0 se tudo passou e nenhuma divergência ficou sem classificação.
     """
     plan = load_plan()
+    reference = plan["stages"][0]["name"]
+    plan = select_stages(plan, names or [])
     report_dir.mkdir(parents=True, exist_ok=True)
     for old in report_dir.glob("*.log"):
         old.unlink()
     stages = run_sim_stages(plan, report_dir)
     crosscheck = None
     spike_failed = False
-    if not skip_spike:
+    if not skip_spike and plan["stages"][0]["name"] == reference:
         spike = run_spike_stage(plan["spike"]["config"], set(), report_dir)
         spike_failed = spike.exit_code != 0
         known = {d["test"]: d["reason"] for d in plan["spike"]["divergences"]}
@@ -441,8 +476,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skip-spike", action="store_true")
     parser.add_argument("--report-dir", type=Path, default=REPORT_DIR)
+    parser.add_argument("--stage", action="append", default=[], help="etapa do plano; repetível")
     args = parser.parse_args(argv)
-    return regression(args.skip_spike, args.report_dir)
+    return regression(args.skip_spike, args.report_dir, args.stage)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ RISCV_TOOLS_PYTHON ?= /opt/riscv-tools/riscv-tools/bin/python
 # Todos os programas em cada plataforma, a verificação cruzada com o Spike e o relatório único
 # em build/regression/report.md.
 regression:
-	python3 -I tools/regression/regression.py
+	python3 -I tools/regression/regression.py $(ARGS)
 
 regression-no-spike:
 	python3 -I tools/regression/regression.py --skip-spike
@@ -26,14 +26,14 @@ check-headers:
 	$(RISCV_TOOLS_PYTHON) -I tools/headers/check_platform_headers.py $(ARGS)
 
 # Os programas de FreeRTOS/tests na plataforma modular, com as duas memórias dentro do chip. O platform sync e o
-# generate-memory-map regravam, para este perfil, arquivos do submódulo Insper-RISC-V.
+# generate-memory-map regravam, para este perfil, arquivos do submódulo Platform.
 FREERTOS_SELECTION = --profile rv32im_zicsr --memory instr=int,data=int,icache=off,dcache=off
 FREERTOS_CONFIG = tools/riscv_build/config.freertos.yaml
 
 freertos:
-	riscv-tools $(FREERTOS_SELECTION) platform sync --prefix Insper-RISC-V \
-	  --source Insper-RISC-V/src/simulation/modular/config.yaml --output tools/riscv_build/config.generated-freertos.yaml
-	riscv-tools $(FREERTOS_SELECTION) --root Insper-RISC-V generate-memory-map \
-	  --platform src/simulation/modular/platform.yaml
+	riscv-tools $(FREERTOS_SELECTION) platform sync --prefix Platform \
+	  --source Platform/src/test/modular/config.yaml --output tools/riscv_build/config.generated-freertos.yaml
+	riscv-tools $(FREERTOS_SELECTION) --root Platform generate-memory-map \
+	  --platform src/test/modular/platform.yaml
 	riscv-tools --config $(FREERTOS_CONFIG) compile --emit hex
 	riscv-tools --config $(FREERTOS_CONFIG) sim
