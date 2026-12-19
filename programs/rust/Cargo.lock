@@ -3,7 +3,15 @@
 version = 4
 
 [[package]]
+name = "crypto-single"
+version = "0.1.0"
+
+[[package]]
 name = "freertos-threads"
+version = "0.1.0"
+
+[[package]]
+name = "host-file"
 version = "0.1.0"
 
 [[package]]

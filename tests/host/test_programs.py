@@ -22,6 +22,73 @@ def matmul_checksum() -> int:
     return value
 
 
+def carryless_product(a: int, b: int) -> int:
+    """O produto sem transporte de 64 bits."""
+    result = 0
+    for bit in range(32):
+        if b >> bit & 1:
+            result ^= a << bit
+    return result
+
+
+def reverse_byte_bits(a: int) -> int:
+    """O ``brev8``."""
+    return int.from_bytes(bytes(int(f"{x:08b}"[::-1], 2) for x in a.to_bytes(4, "little")), "little")
+
+
+def interleave(a: int) -> int:
+    """O ``zip``."""
+    return sum((a >> i & 1) << 2 * i | (a >> (i + 16) & 1) << (2 * i + 1) for i in range(16))
+
+
+def deinterleave(a: int) -> int:
+    """O ``unzip``."""
+    return sum((a >> 2 * i & 1) << i | (a >> (2 * i + 1) & 1) << (i + 16) for i in range(16))
+
+
+def permute(a: int, b: int, width: int) -> int:
+    """O ``xperm4`` e o ``xperm8``."""
+    mask = (1 << width) - 1
+    result = 0
+    for lane in range(32 // width):
+        index = b >> lane * width & mask
+        if index * width < 32:
+            result |= (a >> index * width & mask) << lane * width
+    return result
+
+
+def crypto_checksum() -> int:
+    """O resumo das instruções de Zbc e Zbk*, calculado sem o processador."""
+    state = 0x12345678
+    value = 2166136261
+
+    def step(word: int) -> int:
+        word ^= word << 13 & 0xFFFFFFFF
+        word ^= word >> 17
+        return word ^ (word << 5 & 0xFFFFFFFF)
+
+    for _ in range(32):
+        a = step(state)
+        b = step(a)
+        state = b
+        product = carryless_product(a, b)
+        results = (
+            product & 0xFFFFFFFF,
+            product >> 32,
+            product >> 31 & 0xFFFFFFFF,
+            reverse_byte_bits(a),
+            interleave(a),
+            deinterleave(a),
+            permute(a, b, 4),
+            permute(a, b & 0x07070707, 8),
+            (a & 0xFFFF) | (b & 0xFFFF) << 16,
+            (a & 0xFF) | (b & 0xFF) << 8,
+        )
+        for result in results:
+            value = ((value ^ result) * 16777619) & 0xFFFFFFFF
+    return value
+
+
 class ProgramTests(unittest.TestCase):
     """Os programas base."""
 
@@ -31,6 +98,29 @@ class ProgramTests(unittest.TestCase):
         rust = (ROOT / "programs/rust/kernel/src/lib.rs").read_text(encoding="utf-8")
         digits = f"{matmul_checksum():08x}"
         self.assertIn(f"0x{digits[:4]}_{digits[4:]}", rust)
+
+    def test_the_crypto_programs_expect_the_reference_value(self) -> None:
+        digits = f"{crypto_checksum():08x}"
+        cxx = (ROOT / "programs/single/crypto-cxx/src.cpp").read_text(encoding="utf-8")
+        rust = (ROOT / "programs/rust/crypto/src/app.rs").read_text(encoding="utf-8")
+        self.assertIn(f"0x{digits}", cxx)
+        self.assertIn(f"0x{digits[:4]}_{digits[4:]}", rust)
+
+    def test_the_crypto_programs_run_only_where_the_hardware_has_the_extensions(self) -> None:
+        crypto = [p for p in programs.PROGRAMS if p.name.startswith("crypto-")]
+        self.assertEqual([p.simulated("rv32imb") for p in crypto], [True, True])
+        self.assertEqual([p.simulated("rv32im") or p.debugged("rv32im") for p in crypto], [False, False])
+        for extension in ("zbc", "zbkb", "zbkx"):
+            self.assertIn(extension, programs.VARIANTS["rv32imb"].profile)
+
+    def test_the_file_programs_only_run_under_the_debugger(self) -> None:
+        files = [p for p in programs.PROGRAMS if p.host_file]
+        self.assertEqual([p.language for p in files], ["c", "cxx", "rust"])
+        self.assertEqual([p.simulated("rv32im") for p in files], [False] * 3)
+        self.assertEqual([p.debugged("rv32im") for p in files], [True] * 3)
+        line = programs.expected_line(ROOT, files[0])
+        self.assertEqual(line, "file: read from the host computer")
+        self.assertEqual(programs.debug_commands(files[0])[:3], ["break show_line", "continue", "print length"])
 
     def test_every_program_has_its_source(self) -> None:
         for program in programs.PROGRAMS:
@@ -49,7 +139,8 @@ class ProgramTests(unittest.TestCase):
         self.assertTrue(stub.startswith("// RV32_EXT: M, C, Zicsr\n"))
 
     def test_groups_do_not_mix_the_rust_libraries(self) -> None:
-        names = [[p.name for p in group] for group in programs.groups(list(programs.PROGRAMS))]
+        simulated = [p for p in programs.PROGRAMS if p.simulated("rv32im")]
+        names = [[p.name for p in group] for group in programs.groups(simulated)]
         self.assertIn(["matmul-rust"], names)
         self.assertIn(["threads-rust"], names)
         self.assertIn(["matmul-c", "matmul-cxx"], names)

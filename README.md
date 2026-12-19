@@ -19,7 +19,7 @@ Cada programa confere o próprio resultado e informa se passou. O pacote [`riscv
 | `c-sdram-update/`, `c-sdram-bank-b/` | Atualização pela UART do programa gravado na memória de instruções |
 | `c-stepper/` | Motor de passo ligado aos pinos de uso geral |
 | `asm-hpm-reduced/` | Núcleo com menos contadores de eventos |
-| `programs/` | O mesmo produto de matrizes em C, C++ e Rust, sem sistema operacional e em threads ([programas base](docs/pt-br/testing/base-programs.md)) |
+| `programs/` | Programas em C, C++ e Rust: o mesmo produto de matrizes sem sistema operacional e em threads, Zbc e Zbk* e leitura de arquivo por semihosting ([programas base](docs/pt-br/testing/base-programs.md)) |
 | `FreeRTOS/tests/` | Sistema operacional de tempo real [FreeRTOS](https://github.com/insper-riscv/FreeRTOS), como submódulo, com um programa de duas tarefas trocadas pela interrupção do temporizador |
 
 ### 1.2. Ferramentas

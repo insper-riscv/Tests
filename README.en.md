@@ -18,7 +18,7 @@ Each program checks its own result and reports whether it passed. The [`riscv-to
 | `c-boot/`, `cxx-boot/`, `c-boot-seq/` | Startup of each core profile and the test sequence on the board |
 | `c-sdram-update/`, `c-sdram-bank-b/` | Update over UART of the program stored in the instruction memory |
 | `c-stepper/` | Stepper motor wired to the general purpose pins |
-| `programs/` | The same matrix product in C, C++ and Rust, without an operating system and in threads ([base programs](docs/en/testing/base-programs.md)) |
+| `programs/` | Programs in C, C++ and Rust: the same matrix product without an operating system and in threads, Zbc and Zbk*, and file reading through semihosting ([base programs](docs/en/testing/base-programs.md)) |
 | `FreeRTOS/tests/` | The [FreeRTOS](https://github.com/insper-riscv/FreeRTOS) real-time operating system, as a submodule, with a two-task program switched by the timer interrupt |
 | `asm-hpm-reduced/` | Core with fewer event counters |
 

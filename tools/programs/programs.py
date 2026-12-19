@@ -1,4 +1,7 @@
-"""Os programas base em C, C++ e Rust: o mesmo produto de matrizes, na simulação e depurado no Spike.
+"""Os programas base em C, C++ e Rust, na simulação e depurados no Spike.
+
+A maior parte calcula o mesmo produto de matrizes. Os de criptografia usam as instruções de Zbc e Zbk*, só na
+simulação, e os de arquivo leem um arquivo do computador por semihosting, só na depuração.
 
 ``sim`` compila e simula os programas na plataforma modular, numa cópia do repositório, com e sem instruções
 comprimidas. ``debug`` compila sem otimização e depura cada um no Spike com o GDB (``rust-gdb`` no Rust): para
@@ -115,14 +118,27 @@ class Variant:
 VARIANTS = {
     "rv32im": Variant("M, Zicsr", "rv32im_zicsr", "", r"\tmul\t"),
     "rv32imc": Variant("M, C, Zicsr", "rv32im_zicsr_zca", ",+c", r":\t[0-9a-f]{4}\s+\t"),
-    "rv32imb": Variant("M, B, Zicsr", "rv32imb_zicsr", ",+zba,+zbb,+zbs", r"\tsh[123]add\t"),
+    # Também liga Zbc e Zbk*, que os programas de CRYPTO_PROOFS usam.
+    "rv32imb": Variant(
+        "M, B, Zicsr, Zbc, Zbkc, Zbkb, Zbkx",
+        "rv32imb_zicsr_zbc_zbkb_zbkx",
+        ",+zba,+zbb,+zbs,+zbc,+zbkb,+zbkc,+zbkx",
+        r"\tsh[123]add\t",
+    ),
     "rv32im_zce": Variant("M, Zce, Zicsr", "rv32im_zce", ",+zca,+zcb", r"\tcm\.(push|popret)"),
 }
 # A depuração roda sem e com compressão; a simulação roda as quatro.
 DEBUG_VARIANTS = ("rv32im", "rv32imc")
 _EXTENSIONS = re.compile(r"^// RV32_EXT:.*$", re.MULTILINE)
 _DEFSYM = re.compile(r"--defsym=(__\w+=0x[0-9A-Fa-f]+)")
-_CHECKSUM = re.compile(r"matmul 0x[0-9a-f]{8}")
+_RESULT = re.compile(r"matmul 0x[0-9a-f]{8}|^file: [\w ]+$", re.MULTILINE)
+# A pasta dos arquivos do computador que os programas leem por semihosting.
+HOST_FILES = "programs/file"
+# As instruções de Zbc e Zbk* que cada programa de criptografia tem de ter no ELF.
+CRYPTO_PROOFS = tuple(
+    rf"\t{mnemonic}\t"
+    for mnemonic in ("clmul", "clmulh", "clmulr", "brev8", "zip", "unzip", "xperm4", "xperm8", "pack", "packh")
+)
 
 
 @dataclass(frozen=True)
@@ -137,11 +153,59 @@ class Program:
         O fonte em ``programs/``, ou o crate em ``programs/rust/``.
     threads : bool
         Se roda sobre o FreeRTOS.
+    crate : str
+        O pacote do crate, só em Rust.
+    stop : str
+        A função em que a depuração para; vazia no programa que não é depurado.
+    argument : str
+        O argumento dela que a depuração lê.
+    variants : tuple of str
+        As únicas variantes em que ele roda; vazia, todas.
+    host_file : bool
+        Se lê um arquivo do computador: só roda sob um depurador, e não na simulação.
+    proofs : tuple of str
+        Instruções que o disassembly tem de ter, no lugar da prova da variante.
     """
 
     name: str
     source: str
     threads: bool
+    crate: str = ""
+    stop: str = "multiply_rows"
+    argument: str = "first"
+    variants: tuple[str, ...] = ()
+    host_file: bool = False
+    proofs: tuple[str, ...] = ()
+
+    def simulated(self, variant: str) -> bool:
+        """Se o programa é simulado na variante.
+
+        Parameters
+        ----------
+        variant : str
+            Chave de :data:`VARIANTS`.
+
+        Returns
+        -------
+        bool
+            Falso no que lê arquivo do computador e nas variantes que não são as dele.
+        """
+        return not self.host_file and (not self.variants or variant in self.variants)
+
+    def debugged(self, variant: str) -> bool:
+        """Se o programa é depurado na variante.
+
+        Parameters
+        ----------
+        variant : str
+            Chave de :data:`VARIANTS`.
+
+        Returns
+        -------
+        bool
+            Falso no que não tem onde parar e nas variantes que não são as dele.
+        """
+        return bool(self.stop) and (not self.variants or variant in self.variants)
 
     @property
     def language(self) -> str:
@@ -160,11 +224,24 @@ class Program:
 PROGRAMS = (
     Program("matmul-c", "single/matmul-c/src.c", False),
     Program("matmul-cxx", "single/matmul-cxx/src.cpp", False),
-    Program("matmul-rust", "rust/single", False),
+    Program("matmul-rust", "rust/single", False, "matmul-single", "matmul_kernel::multiply_rows"),
     Program("threads-pthread", "threads/pthread/src.c", True),
     Program("threads-c11", "threads/c11/src.c", True),
     Program("threads-cxx", "threads/cxx/src.cpp", True),
-    Program("threads-rust", "rust/threads", True),
+    Program("threads-rust", "rust/threads", True, "matmul-threads", "matmul_kernel::multiply_rows"),
+    Program("crypto-cxx", "single/crypto-cxx/src.cpp", False, stop="", variants=("rv32imb",), proofs=CRYPTO_PROOFS),
+    Program(
+        "crypto-rust",
+        "rust/crypto",
+        False,
+        "crypto-single",
+        stop="",
+        variants=("rv32imb",),
+        proofs=CRYPTO_PROOFS,
+    ),
+    Program("file-c", "file/c/src.c", False, stop="show_line", argument="length", host_file=True),
+    Program("file-cxx", "file/cxx/src.cpp", False, stop="show_line", argument="length", host_file=True),
+    Program("file-rust", "rust/file", False, "host-file", "host_file::app::show_line", "length", host_file=True),
 )
 
 
@@ -237,7 +314,7 @@ def rust_library(root: Path, program: Program, variant: str, profile: str) -> Pa
     Path
         O arquivo ``.a``.
     """
-    crate = f"matmul-{program.source.removeprefix('rust/')}"
+    crate = program.crate
     target = root / BUILD / "cargo" / variant
     toolchain = run(["rustup", "default"], root).split()[0]
     features = f"-Ctarget-feature=+m{VARIANTS[variant].rust_features}"
@@ -412,8 +489,10 @@ def missing_instructions(work: Path, group: list[Program], variant: str) -> list
     for program in group:
         elf = work / BUILD / "out" / group[0].name / "sim" / f"{program.name}.elf"
         listing = run(["riscv32-unknown-elf-objdump", "-d", str(elf)], work, only_stdout=True)
-        if re.search(VARIANTS[variant].proof, listing) is None:
-            failures.append(f"{variant} {program.name}: nenhuma instrução da extensão no ELF")
+        proofs = program.proofs or (VARIANTS[variant].proof,)
+        missing = [proof for proof in proofs if re.search(proof, listing) is None]
+        if missing:
+            failures.append(f"{variant} {program.name}: instruções ausentes no ELF: {missing}")
     return failures
 
 
@@ -435,7 +514,7 @@ def simulate(programs: list[Program], variant: str) -> list[str]:
     work = prepare_copy(variant)
     freertos_atomics(work)
     failures: list[str] = []
-    for group in groups(programs):
+    for group in groups([p for p in programs if p.simulated(variant)]):
         folder = f"{BUILD}/src/{group[0].name}"
         stage_sources(work, group, variant, folder)
         (work / f"{folder}-asm").mkdir(parents=True, exist_ok=True)
@@ -573,13 +652,11 @@ def debug_commands(program: Program) -> list[str]:
     list of str
         Os comandos, um por ``-ex``.
     """
-    rust = program.language == "rust"
-    function = "matmul_kernel::multiply_rows" if rust else "multiply_rows"
-    stops = [f"break {function}"]
+    stops = [f"break {program.stop}"]
     if program.threads:
         # Uma exceção fica num laço do porte; parando nela, a sessão falha na hora.
         stops.append("break freertos_risc_v_application_exception_handler")
-    return [*stops, "continue", "print first", "backtrace", "delete", "break _exit", "continue"]
+    return [*stops, "continue", f"print {program.argument}", "backtrace", "delete", "break _exit", "continue"]
 
 
 def check_session(program: Program, output: str, expected: str) -> list[str]:
@@ -603,24 +680,29 @@ def check_session(program: Program, output: str, expected: str) -> list[str]:
     return [f"{program.name}: a sessão não mostrou {what}" for what, text in needed.items() if text not in output]
 
 
-def expected_line(root: Path) -> str:
-    """A linha que todos os programas escrevem, lida de ``matmul.h``.
+def expected_line(root: Path, program: Program | None = None) -> str:
+    """A linha que o programa escreve: a do arquivo do computador, ou a do produto, lida de ``matmul.h``.
 
     Parameters
     ----------
     root : Path
         A raiz do repositório.
+    program : Program, optional
+        O programa; sem ele, um dos que calculam o produto.
 
     Returns
     -------
     str
-        ``matmul 0x........``.
+        ``matmul 0x........``, ou ``file:`` seguido da primeira linha do arquivo.
 
     Raises
     ------
     ValueError
         O cabeçalho não tem o valor esperado.
     """
+    if program is not None and program.host_file:
+        line = (root / HOST_FILES / "host.txt").read_text(encoding="utf-8").splitlines()[0]
+        return f"file: {line}"
     text = (root / "programs/include/matmul.h").read_text(encoding="utf-8")
     match = re.search(r"#define MATMUL_EXPECTED UINT32_C\(0x([0-9a-f]{8})\)", text)
     if match is None:
@@ -684,10 +766,10 @@ def debug(programs: list[Program], variant: str) -> list[str]:
     """
     root = TESTS_ROOT
     freertos_atomics(root)
-    expected = expected_line(root)
     platform = root / "Platform" / MODULAR / "platform.yaml"
     failures: list[str] = []
-    for program in programs:
+    for program in [p for p in programs if p.debugged(variant)]:
+        expected = expected_line(root, program)
         try:
             elf = debug_build(root, program, variant)
             command = [
@@ -700,6 +782,7 @@ def debug(programs: list[Program], variant: str) -> list[str]:
                 VARIANTS[variant].march(variant),
             ]
             command += ["--rust"] if program.language == "rust" else []
+            command += ["--semihosting-dir", str(root / HOST_FILES)] if program.host_file else []
             command += [arg for line in debug_commands(program) for arg in ("-ex", line)]
             if program.threads:
                 command += ["--target", "remote-bitbang", "--jtag-port", str(SPIKE_JTAG_PORT)]
@@ -708,7 +791,7 @@ def debug(programs: list[Program], variant: str) -> list[str]:
         except RuntimeError as error:
             failures.append(f"{variant} {program.name}: {error}")
             continue
-        found = sorted(set(_CHECKSUM.findall(output)))
+        found = sorted(set(_RESULT.findall(output)))
         print(f"{variant} {program.name}: {found}")
         failures += check_session(program, output, expected)
     return failures
