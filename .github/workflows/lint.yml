@@ -32,6 +32,10 @@ jobs:
       - name: Guides (riscv-tools check-guides)
         run: riscv-tools --root . check-guides --lang markdown,bash
 
+      - name: Old names (riscv-tools check-names)
+        if: ${{ !cancelled() }}
+        run: riscv-tools --root . check-names
+
   # Os programas em Rust de programs/rust: rustfmt e clippy no alvo do processador.
   rust:
     name: "Rust: Lint"
@@ -50,6 +54,6 @@ jobs:
         run: |
           RUSTUP_TOOLCHAIN="$(rustup default | cut -d' ' -f1)"
           export RUSTUP_TOOLCHAIN
-          cargo fmt --check -p matmul-kernel -p matmul-single -p matmul-threads
+          cargo fmt --check -p matmul-kernel -p matmul-single -p matmul-threads -p crypto-single -p host-file
           cargo clippy --release --locked --target riscv32i-unknown-none-elf \
-            -p matmul-kernel -p matmul-single -p matmul-threads -- -D warnings
+            -p matmul-kernel -p matmul-single -p matmul-threads -p crypto-single -p host-file -- -D warnings
