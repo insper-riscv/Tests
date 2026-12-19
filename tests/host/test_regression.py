@@ -24,6 +24,17 @@ class RegressionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reg.load_plan(path)
 
+    def test_select_stages_keeps_the_order_of_the_plan(self) -> None:
+        plan = reg.load_plan()
+        names = [s["name"] for s in plan["stages"]]
+        chosen = reg.select_stages(plan, [names[2], names[0]])
+        self.assertEqual([s["name"] for s in chosen["stages"]], [names[0], names[2]])
+        self.assertEqual(reg.select_stages(plan, []), plan)
+
+    def test_unknown_stage_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            reg.select_stages(reg.load_plan(), ["nada"])
+
     def test_parse_verdicts(self) -> None:
         out = "=== Summary ===\n  PASS  a  [ASM]\n  FAIL  b  [C]\nnoise\n"
         self.assertEqual(reg.parse_verdicts(out), {"a": True, "b": False})

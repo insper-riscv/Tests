@@ -30,10 +30,10 @@ class CombinationTests(unittest.TestCase):
         self.assertIn("icache=on", boot.COMBINATIONS["caches"].memory)
 
     def test_counters_imply_the_csr_even_without_zicsr_in_the_name(self) -> None:
-        self.assertTrue(boot.COMBINATIONS["caches"].has_zicsr)
-        self.assertTrue(boot.COMBINATIONS["rv32im_zicsr"].has_zicsr)
-        self.assertFalse(boot.COMBINATIONS["rv32i"].has_zicsr)
-        self.assertFalse(boot.COMBINATIONS["rv32e"].has_zicsr)
+        self.assertTrue(boot.COMBINATIONS["caches"].isa_zicsr)
+        self.assertTrue(boot.COMBINATIONS["rv32im_zicsr"].isa_zicsr)
+        self.assertFalse(boot.COMBINATIONS["rv32i"].isa_zicsr)
+        self.assertFalse(boot.COMBINATIONS["rv32e"].isa_zicsr)
 
 
 class BootProblemTests(unittest.TestCase):

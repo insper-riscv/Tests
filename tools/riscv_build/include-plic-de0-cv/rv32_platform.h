@@ -1,4 +1,4 @@
-/* O mapa de memória e as fontes de interrupção da plataforma de0-cv (Insper-RISC-V, src/cyclone-v/de0-cv) para os
+/* O mapa de memória e as fontes de interrupção da plataforma de0-cv (Platform, src/test/board/de0-cv) para os
  * quais os programas do PLIC (asm-plic-de0-cv/) são construídos. Deve coincidir com o platform.yaml da plataforma,
  * cujo cabeçalho de runtime gerado (memory_map.h) tem os mesmos nomes com o prefixo RV32_.
  *

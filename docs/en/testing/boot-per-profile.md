@@ -19,7 +19,7 @@ The programs in `c-boot/`, `cxx-boot/` and `c-boot-seq/` prove that the BOOT_MEM
 
 | Environment | How it runs | Config |
 | :--- | :--- | :--- |
-| Simulated | `tools/boot/boot_profile.py`, in the `ci-elf` or `dev_tools` image, with GHDL | Generated per profile over `Insper-RISC-V/src/simulation/modular` |
+| Simulated | `tools/boot/boot_profile.py`, in the `ci-elf` or `dev_tools` image, with GHDL | Generated per profile over `Platform/src/test/modular` |
 | DE0-CV | `tools/board/board_run.py run --stages boot boot-seq`, under the board lock | `config.boot-de0-cv.yaml` and `config.boot-seq-de0-cv.yaml` |
 | DE2-115 | `tools/board/board_run.py run --stages boot-de2-115 boot-seq-de2-115`, under the board lock | `config.boot-de2-115.yaml` and `config.boot-seq-de2-115.yaml` |
 

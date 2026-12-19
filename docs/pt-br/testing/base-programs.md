@@ -1,0 +1,48 @@
+# Programas base em C, C++ e Rust
+
+🌐 [Português](base-programs.md) · [English](../../en/testing/base-programs.md)
+
+Os programas base calculam o mesmo produto de matrizes 16 por 16 em C (`-std=gnu23`), C++ (`-std=gnu++23`) e Rust. O resumo do produto foi calculado fora do processador, e cada programa termina com 0 só quando chega a ele e o escreve como `matmul 0x........`.
+
+## 1. Programas
+
+| Programa | Linguagem | Execução |
+| :--- | :--- | :--- |
+| `matmul-c`, `matmul-cxx`, `matmul-rust` | C, C++ e Rust | Sem sistema operacional |
+| `threads-pthread` | C | Quatro threads de `pthread.h` |
+| `threads-c11` | C | Quatro threads de `threads.h` |
+| `threads-cxx` | C++ | Quatro `std::thread` com `std::mutex` e `std::condition_variable` |
+| `threads-rust` | Rust | Quatro threads do crate `freertos-threads` |
+
+As threads rodam sobre o [FreeRTOS](https://github.com/insper-riscv/FreeRTOS), sem a extensão A. Os fontes ficam em `programs/`, e o produto em `programs/include/matmul.h` e no crate `programs/rust/kernel`.
+
+## 2. Simulação
+
+```bash
+/opt/riscv-tools/riscv-tools/bin/python -I tools/programs/programs.py sim
+```
+
+Cada variante compila os programas, confere no disassembly que a extensão aparece e simula na plataforma modular, com as memórias dentro do chip.
+
+| Variante | Extensões dos programas |
+| :--- | :--- |
+| `rv32im` | `M` e `Zicsr` |
+| `rv32imc` | Com compressão (`C`) |
+| `rv32imb` | Com manipulação de bits (`B`) |
+| `rv32im_zce` | Com `Zce` |
+
+A opção `--variant` escolhe uma variante, e `--only` um programa. As bibliotecas C e C++ de cada variante são geradas na primeira execução, o que leva alguns minutos. A simulação de um programa com threads em C ou C++ usa cerca de 7 GB de memória, e com menos o GHDL termina com o código 255 sem mensagem.
+
+## 3. Depuração
+
+```bash
+/opt/riscv-tools/riscv-tools/bin/python -I tools/programs/programs.py debug
+```
+
+Cada programa é compilado sem otimização, com e sem compressão, e depurado no Spike pelo `riscv-tools debug`, com o GDB ou, no Rust, com o `rust-gdb`. A sessão para na função do produto, lê o argumento e a pilha, continua até o fim e confere a linha que o programa escreveu.
+
+Os programas com threads usam um Spike aberto pelo próprio roteiro, ligado ao `riscv-tools debug --target remote-bitbang`, porque o Spike do alvo `spike` sobe sem o temporizador. Eles começam em `0x2000`, depois da ROM de partida desse Spike.
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

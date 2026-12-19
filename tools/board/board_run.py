@@ -294,7 +294,7 @@ def tools_command() -> list[str]:
 def board_args() -> list[str]:
     """Diz ao ``riscv-tools board`` qual placa procurar.
 
-    A placa é a de ``PLATFORM_BOARD``, do pacote ``Insper-RISC-V/Platform/boards/<placa>``, lido pelo
+    A placa é a de ``PLATFORM_BOARD``, do pacote ``Platform/boards/<placa>``, lido pelo
     catálogo do Tools.
 
     Returns
@@ -305,12 +305,12 @@ def board_args() -> list[str]:
     Raises
     ------
     RuntimeError
-        Se o ponteiro do submódulo Insper-RISC-V ainda não traz o pacote da placa.
+        Se o ponteiro do submódulo Platform ainda não traz o pacote da placa.
     """
-    package = TESTS_ROOT / "Insper-RISC-V" / "Platform" / "boards" / PLATFORM_BOARD / "board.yaml"
+    package = TESTS_ROOT / "Platform" / "boards" / PLATFORM_BOARD / "board.yaml"
     if not package.is_file():
         raise RuntimeError(
-            f"{package} não existe: atualize o submódulo Insper-RISC-V para um commit com os pacotes de placa"
+            f"{package} não existe: atualize o submódulo Platform para um commit com os pacotes de placa"
         )
     return ["--board", PLATFORM_BOARD]
 

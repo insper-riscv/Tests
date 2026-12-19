@@ -26,7 +26,6 @@ tools/riscv_build/include-plic/rv32_test.h
 tools/riscv_build/include-plic-de0-cv/rv32_test.h
 # Configs of a run of the modular platform (riscv-tools platform sync), written per combination of memories.
 tools/riscv_build/config.generated.yaml
-tools/riscv_build/config.variation.yaml
 tools/riscv_build/config.generated-plic.yaml
 tools/riscv_build/config.generated-freertos.yaml
 build-freertos/
@@ -49,3 +48,9 @@ build-boot-seq-de0-cv/
 build-boot-de2-115/
 build-boot-seq-de2-115/
 tools/riscv_build/include-de2-115/rv32_test.h
+# Os programas base (tools/programs) e a matriz de simulação (tools/sim).
+build-programs/
+variations/
+tools/riscv_build/config.programs.generated.yaml
+tools/riscv_build/config.variation.yaml
+programs/rust/target/

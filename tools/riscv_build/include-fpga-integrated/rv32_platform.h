@@ -1,4 +1,4 @@
-/* O mapa de memória da plataforma fpga-integrated (Insper-RISC-V, src/cyclone-v), como números simples que
+/* O mapa de memória da plataforma fpga-integrated (Platform, src/test/board), como números simples que
  * um programa em assembly usa tanto quanto um em C. Deve coincidir com o platform.yaml de cada uma, que o
  * `check-memory-map` verifica.
  *

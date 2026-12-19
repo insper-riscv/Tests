@@ -2,7 +2,7 @@
 
 🌐 [Português](README.md) · [English](README.en.md)
 
-Suíte de testes do núcleo RISC-V `RV32` do [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V): programas em C e assembly para simulação e placas FPGA.
+Suíte de testes do núcleo RISC-V `RV32` do [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V), sobre as plataformas do [Platform](https://github.com/insper-riscv/Platform): programas em C e assembly para simulação e placas FPGA.
 
 Cada programa confere o próprio resultado e informa se passou. O pacote [`riscv-tools`](https://github.com/insper-riscv/Tools) compila, simula e executa os programas.
 
@@ -19,6 +19,7 @@ Cada programa confere o próprio resultado e informa se passou. O pacote [`riscv
 | `c-sdram-update/`, `c-sdram-bank-b/` | Atualização pela UART do programa gravado na memória de instruções |
 | `c-stepper/` | Motor de passo ligado aos pinos de uso geral |
 | `asm-hpm-reduced/` | Núcleo com menos contadores de eventos |
+| `programs/` | O mesmo produto de matrizes em C, C++ e Rust, sem sistema operacional e em threads ([programas base](docs/pt-br/testing/base-programs.md)) |
 | `FreeRTOS/tests/` | Sistema operacional de tempo real [FreeRTOS](https://github.com/insper-riscv/FreeRTOS), como submódulo, com um programa de duas tarefas trocadas pela interrupção do temporizador |
 
 ### 1.2. Ferramentas
@@ -28,6 +29,7 @@ Cada programa confere o próprio resultado e informa se passou. O pacote [`riscv
 | `tools/riscv_build/` | Configurações do `riscv-tools`, uma por plataforma e grupo de programas |
 | `tools/board/` | Roda os programas nas placas |
 | `tools/regression/` | Roda a regressão completa e compara com o simulador de referência Spike |
+| `tools/programs/`, `tools/sim/` | Simulam e depuram os programas base e rodam a matriz de extensões Z |
 | `tools/boot/`, `tools/headers/`, `tools/flash_update/` | Conferem o boot e os cabeçalhos e montam a imagem de atualização |
 | `tests/host/`, `tests/python/` | Testes das ferramentas no computador e testes em VHDL |
 

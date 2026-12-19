@@ -19,13 +19,13 @@ Uma entrada com `"skip": true` e um `"skip_reason"` fica fora da varredura compl
 
 ## 3. Por que o grupo `instructions` está pulado
 
-O topo de simulação instancia duas memórias de instrução, uma para a BOOT_MEMORY (generic `boot_memory_file`) e outra para a memória de instruções (generic `rom_file`). As dez entradas do grupo só passam `ROM_FILE`. A BOOT_MEMORY usa então o valor padrão da entidade, `default.hex`, que não existe, e a elaboração falha antes de qualquer teste.
+O topo de simulação instancia duas memórias de instrução, uma para a BOOT_MEMORY (generic `boot_memory_file`) e outra para a memória de instruções (generic `instr_file`). As dez entradas do grupo só passam `INSTR_FILE`. A BOOT_MEMORY usa então o valor padrão da entidade, `default.hex`, que não existe, e a elaboração falha antes de qualquer teste.
 
 Passar `boot_memory_file` faria a elaboração passar, mas os testes seguiriam errados.
 
 | Suposição dos testes | O que o hardware faz |
 | :--- | :--- |
-| O reset executa o conteúdo de `rom_file` a partir do endereço 0 | O reset entra pela BOOT_MEMORY, e a memória de instruções começa em `0x1000` |
+| O reset executa o conteúdo de `instr_file` a partir do endereço 0 | O reset entra pela BOOT_MEMORY, e a memória de instruções começa em `0x1000` |
 | O PC da instrução $n$ é $4n$, sem bolhas | O salto da BOOT_MEMORY desloca o PC e acrescenta bolhas |
 | O topo tem a porta `CLK` | A porta de clock do topo é `i_clk` |
 

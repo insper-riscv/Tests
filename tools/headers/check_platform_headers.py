@@ -1,7 +1,7 @@
 """Confere cada ``rv32_platform.h`` dos programas de teste com o ``platform.yaml`` da sua plataforma.
 
 Os cabeçalhos ``tools/riscv_build/include-<placa>/rv32_platform.h`` repetem à mão o mapa de memória que o
-``platform.yaml`` do submódulo Insper-RISC-V define. Este roteiro lê o mapa com o mesmo leitor do
+``platform.yaml`` do submódulo Platform define. Este roteiro lê o mapa com o mesmo leitor do
 ``riscv-tools check-memory-map`` (``riscv_tools.memory_map``) e compara, macro a macro, o valor do cabeçalho
 com o valor derivado da plataforma. Um cabeçalho que diverge, ou que define um endereço que a plataforma não
 tem, reprova a conferência; ``--write`` corrige os valores divergentes no próprio cabeçalho.
@@ -22,7 +22,7 @@ from riscv_tools.memory_map import banks, core
 
 TESTS_ROOT = Path(__file__).resolve().parents[2]
 INCLUDE_ROOT = TESTS_ROOT / "tools/riscv_build"
-PLATFORMS_ROOT = TESTS_ROOT / "Insper-RISC-V"
+PLATFORMS_ROOT = TESTS_ROOT / "Platform"
 MAPPING = Path(__file__).with_name("headers.json")
 
 # Macro do cabeçalho e o símbolo do mapa da plataforma de onde o valor vem.
