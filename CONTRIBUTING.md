@@ -61,7 +61,7 @@ O CI roda os jobs abaixo em todo Pull Request.
 | Job | O que confere |
 | :--- | :--- |
 | `Repository: Tree` | A árvore do repositório, por `riscv-tools check-tree` |
-| `Repository: Guides` | Os guias de Markdown e de Bash, por `riscv-tools --root . check-guides --lang markdown,bash` na imagem `ci-elf` |
+| `Repository: Guides` | Os guias de Markdown e de Bash, por `riscv-tools --root . check-guides --lang markdown,bash` na imagem `ci-elf`, e os nomes antigos, por `riscv-tools --root . check-names` |
 | `Repository: Version-Bump` | A versão do `pyproject.toml` e do `uv.lock` acima da `main` quando o PR muda algo além de documentação, submódulos e CI |
 | `Python: Unit-Test (host)` e `VHDL: Unit-Test` | Os testes do host e os testes por entidade |
 | `Rust: Lint` | `rustfmt` e `clippy -D warnings` de `programs/rust/` |
