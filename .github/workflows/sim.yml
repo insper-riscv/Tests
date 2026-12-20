@@ -68,6 +68,12 @@ jobs:
         {"gate":"programs-rv32imc","variant":"rv32imc"},
         {"gate":"programs-rv32imb","variant":"rv32imb"},
         {"gate":"programs-rv32im-zce","variant":"rv32im_zce"}]
+      # Os mesmos programas reconstruidos pelo trace: cada protocolo sem e com compressao.
+      TRACE: >-
+        [{"gate":"trace-etrace-rv32im","protocol":"ETRACE","variant":"rv32im"},
+        {"gate":"trace-etrace-rv32imc","protocol":"ETRACE","variant":"rv32imc"},
+        {"gate":"trace-ntrace-rv32im","protocol":"NTRACE","variant":"rv32im"},
+        {"gate":"trace-ntrace-rv32imc","protocol":"NTRACE","variant":"rv32imc"}]
       UPDATE: >-
         [{"gate":"update-fast","config":"config.sdram-flash-update.yaml"},
         {"gate":"update-slow","config":"config.sdram-flash-update-slow.yaml"}]
@@ -86,6 +92,8 @@ jobs:
       regression_count: ${{ steps.filter.outputs.regression_count }}
       programs: ${{ steps.filter.outputs.programs }}
       programs_count: ${{ steps.filter.outputs.programs_count }}
+      trace: ${{ steps.filter.outputs.trace }}
+      trace_count: ${{ steps.filter.outputs.trace_count }}
 
     steps:
       - uses: actions/checkout@v7
@@ -97,7 +105,8 @@ jobs:
             echo 'gates<<GATES_EOF'
             for gate in host stepper sdram-flash flash-slow unit-vhdl freertos debug \
               $(jq -r '.[].gate' <<<"$MATRIX") $(jq -r '.[].gate' <<<"$UPDATE") \
-              $(jq -r '.[].gate' <<<"$REGRESSION") $(jq -r '.[].gate' <<<"$PROGRAMS"); do
+              $(jq -r '.[].gate' <<<"$REGRESSION") $(jq -r '.[].gate' <<<"$PROGRAMS") \
+              $(jq -r '.[].gate' <<<"$TRACE"); do
               echo "$gate|ci-elf|$INPUTS"
             done
             echo 'GATES_EOF'
@@ -122,6 +131,7 @@ jobs:
           update=$(keep "$UPDATE")
           regression=$(keep "$REGRESSION")
           programs=$(keep "$PROGRAMS")
+          trace=$(keep "$TRACE")
           {
             echo "matrix=$matrix"
             echo "matrix_count=$(jq length <<<"$matrix")"
@@ -131,6 +141,8 @@ jobs:
             echo "regression_count=$(jq length <<<"$regression")"
             echo "programs=$programs"
             echo "programs_count=$(jq length <<<"$programs")"
+            echo "trace=$trace"
+            echo "trace_count=$(jq length <<<"$trace")"
           } >> "$GITHUB_OUTPUT"
           jq -r 'to_entries[] | "| \(.key) | \(if .value.skip == "true" then "reused" else "runs" end) |"' <<<"$GATES" \
             | { echo "| gate | state |"; echo "| :--- | :--- |"; cat; } >> "$GITHUB_STEP_SUMMARY"
@@ -607,12 +619,50 @@ jobs:
           path: ci-pass.txt
           overwrite: true
 
+  # Os programas do produto reconstruidos ate a linha pelo trace, em E-Trace e N-Trace.
+  trace-programs:
+    name: "Programs: Trace (${{ matrix.protocol }}, ${{ matrix.variant }})"
+    needs: reuse
+    if: ${{ needs.reuse.outputs.trace_count != '0' }}
+    runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
+    timeout-minutes: 120
+    container:
+      image: ghcr.io/insper-riscv/ci-elf:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.reuse.outputs.trace) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Trace the base programs
+        env:
+          PROTOCOL: ${{ matrix.protocol }}
+          VARIANT: ${{ matrix.variant }}
+        run: >-
+          /opt/riscv-tools/riscv-tools/bin/python -I tools/programs/traced.py
+          --protocol "$PROTOCOL" --variant "$VARIANT"
+
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ matrix.key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
   # O check que o ruleset ou a protecao de branch exige: o nome do job (VHDL: Simulation (all)) nao muda e so passa
   # quando todos os jobs acima passaram (ou, no caso da regressao, foram pulados).
   test-sim:
     name: "VHDL: Simulation (all)"
     if: ${{ always() && github.event.action != 'closed' }}
-    needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, sim-freertos, unit-vhdl, regression, sim-programs, debug-programs]
+    needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, sim-freertos, unit-vhdl, regression, sim-programs, debug-programs, trace-programs]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
