@@ -66,6 +66,7 @@ The CI runs the jobs below on every Pull Request.
 | `Python: Unit-Test (host)` and `VHDL: Unit-Test` | The host tests and the per-entity tests |
 | `Rust: Lint` | `rustfmt` and `clippy -D warnings` of `programs/rust/` |
 | `VHDL: Simulation (<variant>)` | Each combination of architecture, base and Z extensions, each stage of the regression (only outside Pull Requests) and each variant of the base programs; the stepper motor one, on a GitHub-hosted runner |
+| `Programs: Trace (<protocol>, <variant>)` | The base programs rebuilt down to the source line from the trace, with `tools/programs/traced.py`, in E-Trace and N-Trace |
 | `Programs: Debug (Spike)` | The base programs debugged on Spike with GDB and `rust-gdb` |
 | `VHDL: Simulation (all)` | Passes when none of the jobs it depends on failed or was cancelled; `VHDL: Simulation (stepper-motor)` is not among them |
 | `CI: Reuse` | Computes, for each simulation and for each profile of the matrix, the key of the inputs and takes out of the CI the ones that already passed with the same key |
