@@ -13,6 +13,7 @@ The common rules (language, suppressions, secrets, and verification) are in the 
 | C | Test programs, runtime, and fixtures (`c*/`) | [c.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/c.md) |
 | C++ | Programs in `cxx-boot/` | [cpp.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/cpp.md) |
 | Python | `tools/` and `tests/` | [python.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/python.md) |
+| Rust | Base programs of `programs/rust/` | [rust.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/rust.md) |
 | Bash | `tools/flash_update/make_images.sh` | [bash.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/bash.md) |
 | Markdown | Every `.md` | [markdown.md](https://github.com/insper-riscv/.github/blob/main/contributing/en/markdown.md) |
 
@@ -60,16 +61,19 @@ The CI runs the jobs below on every Pull Request.
 | Job | What it checks |
 | :--- | :--- |
 | `Repository: Tree` | The repository tree, with `riscv-tools check-tree` |
-| `Repository: Guides` | The Markdown and Bash guides, with `riscv-tools --root . check-guides --lang markdown,bash` in the `ci-elf` image |
+| `Repository: Guides` | The Markdown and Bash guides, with `riscv-tools --root . check-guides --lang markdown,bash` in the `ci-elf` image, and old names, with `riscv-tools --root . check-names` |
 | `Repository: Version-Bump` | The version of `pyproject.toml` and `uv.lock` above the one on `main` when the PR changes more than documentation, submodules and CI |
 | `Python: Unit-Test (host)` and `VHDL: Unit-Test` | The host tests and the per-entity tests |
-| `VHDL: Simulation (<variant>)` | Each variant of the simulation, on the lab machines; the stepper motor one, on a GitHub-hosted runner |
+| `Rust: Lint` | `rustfmt` and `clippy -D warnings` of `programs/rust/` |
+| `VHDL: Simulation (<variant>)` | Each combination of architecture, base and Z extensions, each stage of the regression (only outside Pull Requests) and each variant of the base programs; the stepper motor one, on a GitHub-hosted runner |
+| `Programs: Trace (<protocol>, <variant>)` | The base programs rebuilt down to the source line from the trace, with `tools/programs/traced.py`, in E-Trace and N-Trace |
+| `Programs: Debug (Spike)` | The base programs debugged on Spike with GDB and `rust-gdb` |
 | `VHDL: Simulation (all)` | Passes when none of the jobs it depends on failed or was cancelled; `VHDL: Simulation (stepper-motor)` is not among them |
 | `CI: Reuse` | Computes, for each simulation and for each profile of the matrix, the key of the inputs and takes out of the CI the ones that already passed with the same key |
 
 Each simulation test job has a 2-hour time limit.
 
-The key of a simulation is the hash of the versioned tree without the documentation and without the other workflows, with the commit of the `Insper-RISC-V` submodule, and of the digest of the `ci-elf` image. A manual run never reuses a pass. The test on the board (`FPGA: Real-Test`) depends on the state of the board and is never reused.
+The key of a simulation is the hash of the versioned tree without the documentation and without the other workflows, with the commit of the `Platform` submodule, and of the digest of the `ci-elf` image. A manual run never reuses a pass. The test on the board (`FPGA: Real-Test`) depends on the state of the board and is never reused.
 
 When adding, renaming, or removing any versioned file, immediately update:
 - `tools/riscv_build/config.yaml`

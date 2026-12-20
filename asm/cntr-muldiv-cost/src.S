@@ -11,8 +11,8 @@
 
 main:
     li   x5, RV_DATA_BASE        # x5 = RESULTS_BASE
-    li   x11, 1000
-    li   x12, 7
+    li   x11, 0x7FFFFFFF         # 31 bits: o divisor pula os zeros à esquerda
+    li   x12, 15123097           # quociente 142
     csrr x6, 0xC00                # cycle
     csrr x13, 0xC02               # instret
     div  x10, x11, x12            # 142

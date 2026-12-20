@@ -2,7 +2,7 @@
 
 🌐 [Português](../../pt-br/testing/interrupt-programs.md) · [English](interrupt-programs.md)
 
-The programs in `asm-irq/` verify the interrupt entry of the `Core` with real executable code. Each one checks itself and ends by writing to `tohost`. `tests/python` builds them, loads them into the `core` with `has_interrupts` and runs them against a CLINT model.
+The programs in `asm-irq/` verify the interrupt entry of the `Core` with real executable code. Each one checks itself and ends by writing to `tohost`. `tests/python` builds them, loads them into the `core` with `priv_m_interrupts` and runs them against a CLINT model.
 
 ## 1. Programs
 
@@ -44,7 +44,7 @@ The model has the layout of the SiFive CLINT, with 32-bit accesses and the low h
 uv run python tests/python/runner.py irq-programs
 ```
 
-The command needs the RISC-V toolchain on the `PATH`, as in the `ci-elf` image. The pointer of the `Insper-RISC-V` submodule must bring the `Core` with the interrupt entry.
+The command needs the RISC-V toolchain on the `PATH`, as in the `ci-elf` image. The pointer of the `Platform` submodule must bring the `Core` with the interrupt entry.
 
 ---
 

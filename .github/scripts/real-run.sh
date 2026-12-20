@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs inside Insper/Infra's ci-elf image (see .github/workflows/real.yml): builds the ROM images and
-# goldens and runs the suite on the FPGA, with the platform from the Insper-RISC-V submodule. Quartus is the
+# goldens and runs the suite on the FPGA, with the platform from the Platform submodule. Quartus is the
 # host's, mounted read-only at $QUARTUS_ROOT, and the board is reached through the host's jtagd.
 set -euo pipefail
 

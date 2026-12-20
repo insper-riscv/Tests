@@ -14,6 +14,12 @@
 
 O comando termina com erro se um programa falhar, se uma etapa não preparar ou se o Spike divergir da simulação em um programa sem classificação.
 
+Cada etapa roda sozinha com `--stage`, e a comparação com o Spike só acontece quando a primeira etapa é uma das escolhidas.
+
+```bash
+make regression ARGS="--stage de0-cv-sdram"
+```
+
 ## 2. Plano
 
 O arquivo `plan.json` define tudo o que a regressão roda.

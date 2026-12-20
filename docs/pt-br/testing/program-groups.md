@@ -20,7 +20,7 @@ riscv-tools --config tools/riscv_build/config.yaml program build/real/uart-echo.
 uv run --project ../Tools python tools/riscv_build/uart_hardware_test.py --skip-program
 riscv-tools --config tools/riscv_build/config.yaml run \
   --exclude uart-echo,uart-tx,uart-errors,uart-stdio --skip-reconfigure
-riscv-tools --root Insper-RISC-V check-memory-map --platform src/simulation/internal-mem/platform.yaml   # mapa de memória (na plataforma)
+riscv-tools --root Platform check-memory-map --platform src/test/internal-mem/platform.yaml   # mapa de memória (na plataforma)
 ```
 
 ## 2. UART
@@ -53,7 +53,7 @@ A plataforma `modular` do submódulo roda os programas de `c/` e `asm/` em qualq
 ```bash
 ulimit -s unlimited
 riscv-tools --profile rv32im_zicclsm_zicntr_zihpm_zifencei --memory instr=ext,data=int,icache=on,dcache=off \
-  platform sync --prefix Insper-RISC-V --source Insper-RISC-V/src/simulation/modular/config.yaml \
+  platform sync --prefix Platform --source Platform/src/test/modular/config.yaml \
   --output tools/riscv_build/config.generated.yaml
 printf 'extends: config.generated.yaml\npaths: {include_dir: tools/riscv_build/include-modular, build_dir: build, c_dir: c, asm_dir: asm}\n' \
   > tools/riscv_build/config.variation.yaml
@@ -68,8 +68,8 @@ Os programas de `asm-plic/` provam as interrupções externas de ponta a ponta n
 
 ```bash
 ulimit -s unlimited
-riscv-tools --profile rv32im_zicclsm_zicsr --memory instr=ext,data=int,icache=on,dcache=off \
-  platform sync --prefix Insper-RISC-V --source Insper-RISC-V/src/simulation/modular/config.yaml \
+riscv-tools --profile rv32im_zicclsm_zicsr_zifencei --memory instr=ext,data=int,icache=on,dcache=off \
+  platform sync --prefix Platform --source Platform/src/test/modular/config.yaml \
   --output tools/riscv_build/config.generated-plic.yaml
 riscv-tools --config tools/riscv_build/config.plic.yaml generate-header
 riscv-tools --config tools/riscv_build/config.plic.yaml compile --emit hex
@@ -88,7 +88,7 @@ Os programas de `FreeRTOS/tests/` rodam na plataforma `modular`, que tem o CLINT
 make freertos
 ```
 
-A preparação regrava, para o perfil `rv32im_zicsr`, arquivos do mapa de memória no submódulo `Insper-RISC-V`. O comando `git -C Insper-RISC-V checkout .` os restaura.
+A preparação regrava, para o perfil `rv32im_zicsr`, arquivos do mapa de memória no submódulo `Platform`. O comando `git -C Platform checkout .` os restaura.
 
 ---
 

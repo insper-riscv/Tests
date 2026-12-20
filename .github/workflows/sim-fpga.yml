@@ -44,8 +44,8 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          # Insper-RISC-V and, inside it, Core, Memory, Peripherals and Common-Components, at the
-          # version this repository pins (the paths of config.fpga-sim.yaml start with Insper-RISC-V/).
+          # Platform and, inside it, Core, Memory, Peripherals and Common-Components, at the
+          # version this repository pins (the paths of config.fpga-sim.yaml start with Platform/).
           submodules: recursive
           clean: true
 

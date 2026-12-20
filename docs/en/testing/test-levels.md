@@ -34,7 +34,7 @@ The memory map (where the boot memory, the instruction memory, the data memory, 
 | :--- | :--- |
 | Catches | address or size that differs between two copies, moved or renamed file |
 | Does not catch | any hardware behavior |
-| Commands | `riscv-tools --root Insper-RISC-V check-memory-map --platform src/<family>/<platform>/platform.yaml` and `make paths` |
+| Commands | `riscv-tools --root Platform check-memory-map --platform src/test/<platform>/platform.yaml` and `make paths` |
 | Cost | seconds, no simulator |
 
 ## 3. Level 1, analysis and elaboration
@@ -45,7 +45,7 @@ GHDL analyzes the VHDL-2008 files in the dependency order that `riscv-tools vhdl
 | :--- | :--- |
 | Catches | syntax, type, or port error, circular dependency |
 | Does not catch | wrong logic that compiles |
-| Command | `make check`, in Core, Memory, Peripherals and Insper-RISC-V; this repository has no such target |
+| Command | `make check`, in Core, Memory, Peripherals and Platform; this repository has no such target |
 | Cost | seconds |
 
 ## 4. Level 2, entity
@@ -57,7 +57,7 @@ Each VHDL block has a Python (cocotb) testbench that drives the ports directly a
 | Core | register file, ALU, decoders, extenders, control unit, hazard and forwarding units, pipeline stages and registers, and the core with each extension |
 | Memory | Data and instruction memories, block memory, the SDRAM system (controller, bridge, and chip model), the self-test (BIST) with and without registers on the pins, the caches, the AXI bridges, the instruction memory, and the JTAG debug port |
 | Peripherals | each peripheral (among them GPIO, TIMER, CLINT, PLIC, UART, SPI, I2C, display, and video) |
-| Insper-RISC-V | the platform tops and the external bus (interconnect and JTAG) |
+| Platform | the platform tops and the external bus (interconnect and JTAG) |
 
 The SDRAM tests run against a chip model that **aborts the simulation** on any violation of timing (tRCD, tRP, tRAS, tRC, tRFC, tWR, tMRD), command order, power-up sequence, mode register, burst overlap, or refresh interval. A defect injected on purpose into the controller (short tRCD, no refresh, ACTIVE too early, read capture too early, 24-bit fill counter) must make some test fail; this confirms that the tests do not pass vacuously.
 
@@ -65,7 +65,7 @@ The SDRAM tests run against a chip model that **aborts the simulation** on any v
 | :--- | :--- |
 | Catches | logic error in a block, handshake protocol, corner case of a state machine |
 | Does not catch | integration error between blocks, or an error that only appears when running a program |
-| Commands | `make test` (all) or `make test TEST=<name>`, in Core, Memory, Peripherals and Insper-RISC-V; in this repository, the tests of `tests/python` run through `tests/python/runner.py` |
+| Commands | `make test` (all) or `make test TEST=<name>`, in Core, Memory, Peripherals and Platform; in this repository, the tests of `tests/python` run through `tests/python/runner.py` |
 | Cost | minutes per repository |
 
 ## 5. Level 3, program on the full core
@@ -155,7 +155,7 @@ SymbiYosys proves properties for **all** possible states, not only for those tha
 | :--- | :--- |
 | Catches | protocol violation in some rare state that no simulated test reaches |
 | Does not catch | everything the assumptions of the environment leave out of the model |
-| Command | `make formal`, in Core, Memory, Peripherals and Insper-RISC-V |
+| Command | `make formal`, in Core, Memory, Peripherals and Platform |
 | Cost | grows with the number of proofs of the repository |
 
 ## 10. Level 8, board

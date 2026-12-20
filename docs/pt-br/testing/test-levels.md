@@ -34,7 +34,7 @@ O mapa de memória (onde ficam a boot memory, a memória de instruções, a mem�
 | :--- | :--- |
 | Pega | endereço ou tamanho divergente entre duas cópias, arquivo movido ou renomeado |
 | Não pega | qualquer comportamento do hardware |
-| Comandos | `riscv-tools --root Insper-RISC-V check-memory-map --platform src/<família>/<plataforma>/platform.yaml` e `make paths` |
+| Comandos | `riscv-tools --root Platform check-memory-map --platform src/test/<plataforma>/platform.yaml` e `make paths` |
 | Custo | segundos, sem simulador |
 
 ## 3. Nível 1, análise e elaboração
@@ -45,7 +45,7 @@ O GHDL analisa os arquivos VHDL-2008 na ordem de dependência que o `riscv-tools
 | :--- | :--- |
 | Pega | erro de sintaxe, tipo, porta ou dependência circular |
 | Não pega | lógica errada que compila |
-| Comando | `make check`, em Core, Memory, Peripherals e Insper-RISC-V; este repositório não tem esse alvo |
+| Comando | `make check`, em Core, Memory, Peripherals e Platform; este repositório não tem esse alvo |
 | Custo | segundos |
 
 ## 4. Nível 2, entidade
@@ -57,7 +57,7 @@ Cada bloco VHDL tem um testbench em Python (cocotb) que dirige as portas diretam
 | Core | banco de registradores, ALU, decodificadores, extensores, unidade de controle, unidades de hazard e de forwarding, estágios e registradores do pipeline, e o core com cada extensão |
 | Memory | Memórias de dados e de instruções, memória em bloco, o sistema SDRAM (controlador, ponte e modelo do chip), o autoteste (BIST) com e sem registradores nos pinos, as caches, as pontes AXI, a memória de instruções e a porta de debug JTAG |
 | Peripherals | cada periférico (entre eles GPIO, TIMER, CLINT, PLIC, UART, SPI, I2C, display e vídeo) |
-| Insper-RISC-V | os topos das plataformas e o barramento externo (interconnect e JTAG) |
+| Platform | os topos das plataformas e o barramento externo (interconnect e JTAG) |
 
 Os testes da SDRAM rodam contra um modelo do chip que **aborta a simulação** em qualquer violação de timing (tRCD, tRP, tRAS, tRC, tRFC, tWR, tMRD), de ordem de comandos, de sequência de power-up, de registrador de modo, de sobreposição de burst ou de intervalo de refresh. Um defeito injetado de propósito no controlador (tRCD curto, ausência de refresh, ACTIVE cedo demais, captura de leitura cedo demais, contador de preenchimento de 24 bits) precisa fazer algum teste falhar; assim se confirma que os testes não passam em vazio.
 
@@ -65,7 +65,7 @@ Os testes da SDRAM rodam contra um modelo do chip que **aborta a simulação** e
 | :--- | :--- |
 | Pega | erro de lógica de um bloco, protocolo de um handshake, caso de borda de uma máquina de estados |
 | Não pega | erro de integração entre blocos, ou erro que só aparece rodando um programa |
-| Comandos | `make test` (todos) ou `make test TEST=<nome>`, em Core, Memory, Peripherals e Insper-RISC-V; neste repositório, os testes de `tests/python` rodam por `tests/python/runner.py` |
+| Comandos | `make test` (todos) ou `make test TEST=<nome>`, em Core, Memory, Peripherals e Platform; neste repositório, os testes de `tests/python` rodam por `tests/python/runner.py` |
 | Custo | minutos por repositório |
 
 ## 5. Nível 3, programa no core completo
@@ -155,7 +155,7 @@ O SymbiYosys prova propriedades para **todos** os estados possíveis, não só p
 | :--- | :--- |
 | Pega | violação de protocolo em algum estado raro, que nenhum teste simulado alcança |
 | Não pega | tudo o que as suposições do ambiente deixam fora do modelo |
-| Comando | `make formal`, em Core, Memory, Peripherals e Insper-RISC-V |
+| Comando | `make formal`, em Core, Memory, Peripherals e Platform |
 | Custo | cresce com o número de provas do repositório |
 
 ## 10. Nível 8, placa

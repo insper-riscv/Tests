@@ -1,4 +1,4 @@
-/* O mapa de memória e as fontes de interrupção da plataforma modular (Insper-RISC-V, src/simulation/modular) para
+/* O mapa de memória e as fontes de interrupção da plataforma modular (Platform, src/test/modular) para
  * os quais os programas do PLIC (asm-plic/) são construídos, como números simples que um programa em assembly
  * usa. Deve coincidir com o platform.yaml da plataforma, cujo cabeçalho de runtime gerado (memory_map.h) tem os
  * mesmos nomes com o prefixo RV32_.

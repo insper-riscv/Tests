@@ -1,0 +1,28 @@
+# A plataforma do teste de interrupções, que roda os programas de asm-irq/ no núcleo, sem periféricos: o
+# modelo do CLINT ocupa uma região dentro da memória de dados. Dela sai o config/config_pkg.vhd:
+#
+#   riscv-tools --root . generate-memory-map --platform tests/python/unittests/irq/platform.yaml
+platform: irq-programs
+core:
+  xlen: 32
+  base: I
+  extensions: [M, Zicclsm, Zicsr, Zicntr, Zihpm, Sscofpmf, Interrupts, AccessFaults]
+profiles: ../../../../Platform/Core/profiles/matrix.yaml
+
+memory:
+  boot: {base: 0x00000000, size: 4K}
+  instructions:
+    - {type: onchip, base: 0x00001000, size: 28K, on_bus: false}
+  data:
+    - {type: onchip, base: 0x00008000, size: 2M-32K, on_bus: false}
+
+reserved:
+  tohost:   {base: 0x0002FFE8, size: 8}
+  fromhost: {base: 0x0002FFF0, size: 8}
+
+boot:
+  entry: 0x00001000
+  wait_restart: 0x00000100
+
+generate:
+  config_pkg: {path: tests/python/unittests/irq/config/config_pkg.vhd}

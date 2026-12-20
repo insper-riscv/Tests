@@ -35,13 +35,13 @@ jobs:
             # which gives the compile the contents of BOOT_MEMORY
             config: config.sdram-flash-regression.yaml
             image_mif: build-flash/real/arithmetic-add.mif
-            sof: Insper-RISC-V/build/de0-cv-de0-cv/output_files/de0_cv_de0_cv.sof
+            sof: Platform/build/de0-cv-de0-cv/output_files/de0_cv_de0_cv.sof
             stages: regression sdram irq boot boot-seq
           - board: de2-115
             label: DE2-115
             config: config.boot-de2-115.yaml
             image_mif: build-boot-de2-115/real/boot-state.mif
-            sof: Insper-RISC-V/build/de2-115-de2-115/output_files/de2_115_de2_115.sof
+            sof: Platform/build/de2-115-de2-115/output_files/de2_115_de2_115.sof
             stages: de2-115 boot-de2-115 boot-seq-de2-115
     runs-on: [self-hosted, quartus, "${{ matrix.label }}"]
     timeout-minutes: 180
@@ -72,7 +72,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          # Insper-RISC-V and, inside it, Core, Memory, Peripherals and Common-Components, at the
+          # Platform and, inside it, Core, Memory, Peripherals and Common-Components, at the
           # version this repository pins. This self-hosted runner's _work is not wiped between
           # runs, so the checkout cleans what a previous run left.
           submodules: recursive
@@ -145,13 +145,13 @@ jobs:
             echo "::warning title=UART tests skipped::no serial adapter at $UART_PORT on $(hostname -s); the UART was NOT tested"
             exit 0
           fi
-          qsf=Insper-RISC-V/src/simulation/internal-mem/quartus/core_fpga_test.qsf
+          qsf=Platform/src/test/internal-mem/quartus/core_fpga_test.qsf
           if ! grep -Eq '^set_global_assignment -name VHDL_INPUT_VERSION VHDL_2008' "$qsf"; then
             echo "::error::$qsf does not set VHDL_INPUT_VERSION VHDL_2008; Quartus would read the core as VHDL-1993"
             exit 1
           fi
-          for f in Insper-RISC-V/Platform/Core/src/shared/*.vhd Insper-RISC-V/Platform/Core/src/I-E/*.vhd Insper-RISC-V/Platform/Core/src/Zicclsm/*.vhd Insper-RISC-V/Platform/Core/src/M/m_decode.vhd; do
-            grep -q "Core/${f#Insper-RISC-V/Platform/Core/}" "$qsf" || { echo "::error::$f is not in $qsf"; exit 1; }
+          for f in Platform/Core/src/shared/*.vhd Platform/Core/src/I-E/*.vhd Platform/Core/src/Zicclsm/*.vhd Platform/Core/src/M/m_decode.vhd; do
+            grep -q "Core/${f#Platform/Core/}" "$qsf" || { echo "::error::$f is not in $qsf"; exit 1; }
           done
           config=tools/riscv_build/config.yaml
           docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD" -w "$PWD" "$IMAGE" \

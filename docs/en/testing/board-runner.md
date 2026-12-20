@@ -30,7 +30,7 @@ Without `--stages`, the runner runs the DE0-CV stages, because a session locks o
 | `run` | machine with Quartus and the cable | selects the board through JTAG and takes its lock, programs the `.sof`, runs the stages and writes `results-<host>.json` |
 | `act` | machine with Quartus and the cable | selects and locks the board, programs the `.sof` and runs `certify-board --skip-build` on the ELFs already built |
 
-The `RISCV_TOOLS` variable gives the `riscv-tools` command, for example `uv run --project <Tools-clone> riscv-tools`. The runner keeps no IDCODE or lock name. `riscv-tools board lock` finds the board by the IDCODE of the chain and the USB port of the cable (package `Insper-RISC-V/Platform/boards/<board>`, with the board of the stage), never by the cable name; the chosen cable goes to `quartus_pgm` and, through `--cable`, to the child `riscv-tools`. See the `board` module of Tools.
+The `RISCV_TOOLS` variable gives the `riscv-tools` command, for example `uv run --project <Tools-clone> riscv-tools`. The runner keeps no IDCODE or lock name. `riscv-tools board lock` finds the board by the IDCODE of the chain and the USB port of the cable (package `Platform/boards/<board>`, with the board of the stage), never by the cable name; the chosen cable goes to `quartus_pgm` and, through `--cable`, to the child `riscv-tools`. See the `board` module of Tools.
 
 ## 3. Two boards in parallel
 
@@ -95,7 +95,7 @@ The file `include-<platform>/rv32_platform.h` of each platform repeats the map o
 
 | Command | What it checks |
 | :--- | :--- |
-| `riscv-tools platform sync --prefix Insper-RISC-V --check --source <platform config.yaml> --output tools/riscv_build/config.platform-<platform>.yaml` | The generated config is what the platform produces |
+| `riscv-tools platform sync --prefix Platform --check --source <platform config.yaml> --output tools/riscv_build/config.platform-<platform>.yaml` | The generated config is what the platform produces |
 | `make check-headers` | Each address macro (`RV_DATA_BASE`, `RV_DATA_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, `RV32_FROMHOST`, `RV32_UART_BASE`, `RV32_FLASH_CTRL_BASE`, `RV32_CLINT_BASE`, `RV32_PLIC_BASE` and the instruction memory banks) is worth what the `platform.yaml` of the platform defines |
 
 The header check reads the map with the same reader as `riscv-tools check-memory-map` and uses `tools/headers/headers.json` to tie each `include-*` folder to its `platform.yaml`. It also runs in the host tests (`tests/host/test_platform_headers.py`). With `make check-headers ARGS=--write` the divergent values are rewritten in the header.

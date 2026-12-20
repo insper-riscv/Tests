@@ -4,9 +4,9 @@
 
 ## 1. Scope
 
-The per-entity tests of the core (ALU, register file, control, hazard and forwarding units, extenders, store manager, bubble mux, instruction decoder) live in [Core](https://github.com/insper-riscv/Core), the memory model tests in [Memory](https://github.com/insper-riscv/Memory) and the clock generator test in [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V). What stays here needs the simulation top of the platform: the whole-core instruction tests (`unittests/instructions`), all marked `skip`, and the interrupt programs (`unittests/irq`, entry `irq-programs`), which run.
+The per-entity tests of the core (ALU, register file, control, hazard and forwarding units, extenders, store manager, bubble mux, instruction decoder) live in [Core](https://github.com/insper-riscv/Core), the memory model tests in [Memory](https://github.com/insper-riscv/Memory) and the clock generator test in [Platform](https://github.com/insper-riscv/Platform). What stays here needs the simulation top of the platform: the whole-core instruction tests (`unittests/instructions`), all marked `skip`, and the interrupt programs (`unittests/irq`, entry `irq-programs`), which run.
 
-The paths in `tests.json` are relative to the root of this repository: `Insper-RISC-V/Platform/Core/...` for the core, `Insper-RISC-V/Platform/Memory/...` for the memories and `Insper-RISC-V/src/...` for the simulation top. The testbenches are cocotb modules that elaborate a few `.vhd` sources per test and drive the ports from Python, without the compiler, the linker or the `config.yaml` of `riscv-tools`.
+The paths in `tests.json` are relative to the root of this repository: `Platform/Core/...` for the core, `Platform/Memory/...` for the memories and `Platform/src/...` for the simulation top. The testbenches are cocotb modules that elaborate a few `.vhd` sources per test and drive the ports from Python, without the compiler, the linker or the `config.yaml` of `riscv-tools`.
 
 ## 2. Structure
 
@@ -19,7 +19,7 @@ tests/python/
 │   ├── entities/    # per-entity tests (empty, they moved to the VHDL repositories)
 │   ├── instructions/# raw hand-assembled instruction sequences
 │   │   └── codes/   # the images those tests load
-│   └── irq/         # the asm-irq/ programs on the core with a CLINT model
+│   └── irq/         # the asm-irq/ programs on the core with a CLINT model; its platform.yaml generates the config_pkg
 └── sim_build/       # generated, one folder per test
 ```
 
@@ -71,7 +71,7 @@ Each entry of `tests.json` is a test name, used as the command-line argument, ma
    ```json
    "MyEntity": {
        "toplevel": "myentity",
-       "sources": ["Insper-RISC-V/Platform/Core/src/MyEntity.vhd"],
+       "sources": ["Platform/Core/src/MyEntity.vhd"],
        "test_module": "tests.python.unittests.entities.MyEntity"
    }
    ```

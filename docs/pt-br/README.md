@@ -7,6 +7,7 @@
 | Documento | Conteúdo |
 | :--- | :--- |
 | [Mapa do repositório](testing/repository-layout.md) | O que há em cada pasta e os pré-requisitos |
+| [Programas base](testing/base-programs.md) | O mesmo produto de matrizes em C, C++ e Rust, na simulação e depurado no Spike |
 | [Comandos por grupo](testing/program-groups.md) | Como rodar UART, motor de passo, contadores, SDRAM e PLIC |
 | [Configurações e testes novos](../../tools/riscv_build/README.md) | Os arquivos de configuração e como escrever um teste |
 | [Testes em VHDL](../../tests/python/README.md) | Testes cocotb que precisam do topo de simulação |

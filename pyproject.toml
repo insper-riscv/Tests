@@ -1,6 +1,6 @@
 [project]
 name = "riscv-workstation-tests"
-version = "0.2.7"
+version = "0.3.0"
 description = "Real-hardware + simulation test suite for RV32IM, driven by riscv-tools (installed in the CI image)."
 license = "Apache-2.0"
 # Same Python as the ci-* images of Infra, which also carry riscv-tools.
@@ -16,11 +16,11 @@ dependencies = [
 # riscv-tools of the image.
 package = false
 
-# Os scripts e os testes do host deste repositório; o submódulo Insper-RISC-V tem as próprias ferramentas e conferências.
+# Os scripts e os testes do host deste repositório; o submódulo Platform tem as próprias ferramentas e conferências.
 [tool.ruff]
 target-version = "py314"
 line-length = 120
-extend-exclude = ["Insper-RISC-V", "build*"]
+extend-exclude = ["Platform", "build*"]
 
 [tool.ruff.lint]
 extend-select = ["B", "BLE", "S"]
@@ -34,26 +34,28 @@ ignore = ["S603", "S607"]
 [tool.pyright]
 include = ["tools", "tests"]
 # tests/python/unittests são testbenches cocotb, em que o dut é um handle dinâmico do simulador
-exclude = ["Insper-RISC-V", "build*", "**/__pycache__", "tests/python/unittests"]
+exclude = ["Platform", "build*", "**/__pycache__", "tests/python/unittests"]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
 reportMissingModuleSource = "none"
+# o trace importa o testbench do submódulo Platform
+extraPaths = ["Platform"]
 reportMissingTypeStubs = "none"
 
 [tool.pyrefly]
 preset = "strict"
 project-includes = ["tools", "tests"]
-project-excludes = ["Insper-RISC-V", "build*", "tests/python/unittests"]
+project-excludes = ["Platform", "build*", "tests/python/unittests"]
 python-version = "3.14"
 # tools/board/board_update.py importa o board_run do mesmo diretório, como roteiro
-search-path = ["tools/board"]
+search-path = ["tools/board", "Platform"]
 
 [tool.complexipy]
 paths = ["tools", "tests"]
 max-complexity-allowed = 10
 
 [tool.pylint.main]
-ignore = ["Insper-RISC-V", ".venv"]
+ignore = ["Platform", ".venv"]
 fail-under = 10
 # tools/board/board_update.py importa o board_run do mesmo diretório, como roteiro
 init-hook = "import sys; sys.path.append('tools/board')"
@@ -72,10 +74,10 @@ disable = [
 ]
 
 [tool.deptry]
-extend_exclude = ["Insper-RISC-V", "build.*"]
+extend_exclude = ["Platform", "build.*"]
 
 [tool.deptry.per_rule_ignores]
 # o riscv-tools vem da imagem de CI (não é dependência deste projeto) e board_run é o módulo vizinho do roteiro
-DEP001 = ["riscv_tools", "board_run"]
+DEP001 = ["riscv_tools", "board_run", "testbench"]
 # o cocotb é usado só pelos testes em tests/python, que o deptry não varre
 DEP002 = ["cocotb"]

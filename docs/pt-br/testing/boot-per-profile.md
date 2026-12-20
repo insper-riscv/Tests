@@ -19,7 +19,7 @@ O `boot-state` e o `boot-wait-restart` rodam em qualquer perfil, inclusive no `r
 
 | Ambiente | Como roda | Config |
 | :--- | :--- | :--- |
-| Simulado | `tools/boot/boot_profile.py`, na imagem `ci-elf` ou `dev_tools`, com o GHDL | Gerado por perfil sobre `Insper-RISC-V/src/simulation/modular` |
+| Simulado | `tools/boot/boot_profile.py`, na imagem `ci-elf` ou `dev_tools`, com o GHDL | Gerado por perfil sobre `Platform/src/test/modular` |
 | DE0-CV | `tools/board/board_run.py run --stages boot boot-seq`, sob a trava da placa | `config.boot-de0-cv.yaml` e `config.boot-seq-de0-cv.yaml` |
 | DE2-115 | `tools/board/board_run.py run --stages boot-de2-115 boot-seq-de2-115`, sob a trava da placa | `config.boot-de2-115.yaml` e `config.boot-seq-de2-115.yaml` |
 

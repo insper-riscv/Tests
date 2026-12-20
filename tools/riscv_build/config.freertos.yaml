@@ -10,8 +10,8 @@ paths:
     - FreeRTOS/extern/FreeRTOS-Kernel/portable/GCC/RISC-V
     - FreeRTOS/extern/FreeRTOS-Kernel/portable/GCC/RISC-V/chip_specific_extensions/RV32I_CLINT_no_extensions
   sources:
-    - Insper-RISC-V/src/simulation/modular/runtime/_exit.c
-    - Insper-RISC-V/src/simulation/modular/runtime/stdio.c
+    - Platform/src/test/modular/runtime/_exit.c
+    - Platform/src/test/modular/runtime/stdio.c
     - FreeRTOS/extern/FreeRTOS-Kernel/tasks.c
     - FreeRTOS/extern/FreeRTOS-Kernel/queue.c
     - FreeRTOS/extern/FreeRTOS-Kernel/list.c

@@ -31,3 +31,29 @@ jobs:
 
       - name: Guides (riscv-tools check-guides)
         run: riscv-tools --root . check-guides --lang markdown,bash
+
+      - name: Old names (riscv-tools check-names)
+        if: ${{ !cancelled() }}
+        run: riscv-tools --root . check-names
+
+  # Os programas em Rust de programs/rust: rustfmt e clippy no alvo do processador.
+  rust:
+    name: "Rust: Lint"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/insper-riscv/ci-elf:latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: rustfmt and clippy
+        working-directory: programs/rust
+        run: |
+          RUSTUP_TOOLCHAIN="$(rustup default | cut -d' ' -f1)"
+          export RUSTUP_TOOLCHAIN
+          cargo fmt --check -p matmul-kernel -p matmul-single -p matmul-threads -p crypto-single -p host-file
+          cargo clippy --release --locked --target riscv32i-unknown-none-elf \
+            -p matmul-kernel -p matmul-single -p matmul-threads -p crypto-single -p host-file -- -D warnings

@@ -30,7 +30,7 @@ Os programas `uart-echo`, `uart-tx`, `uart-errors` e `uart-stdio` usam os pinos 
 | `run` | máquina com Quartus e cabo | escolhe a placa pelo JTAG e toma a trava dela, programa o `.sof`, roda as etapas e escreve `results-<host>.json` |
 | `act` | máquina com Quartus e cabo | escolhe e trava a placa, programa o `.sof` e roda `certify-board --skip-build` sobre os ELFs já construídos |
 
-A variável `RISCV_TOOLS` dá o comando do `riscv-tools`, por exemplo `uv run --project <clone-do-Tools> riscv-tools`. O runner não guarda IDCODE nem nome de trava. Quem acha a placa é o `riscv-tools board lock`, pelo IDCODE da cadeia e pela porta USB do cabo (pacote `Insper-RISC-V/Platform/boards/<placa>`, com a placa da etapa), nunca pelo nome do cabo; o cabo escolhido segue para o `quartus_pgm` e, por `--cable`, para os `riscv-tools` filhos. Ver o módulo `board` do Tools.
+A variável `RISCV_TOOLS` dá o comando do `riscv-tools`, por exemplo `uv run --project <clone-do-Tools> riscv-tools`. O runner não guarda IDCODE nem nome de trava. Quem acha a placa é o `riscv-tools board lock`, pelo IDCODE da cadeia e pela porta USB do cabo (pacote `Platform/boards/<placa>`, com a placa da etapa), nunca pelo nome do cabo; o cabo escolhido segue para o `quartus_pgm` e, por `--cable`, para os `riscv-tools` filhos. Ver o módulo `board` do Tools.
 
 ## 3. Duas placas em paralelo
 
@@ -95,7 +95,7 @@ O arquivo `include-<plataforma>/rv32_platform.h` de cada plataforma repete o map
 
 | Comando | O que confere |
 | :--- | :--- |
-| `riscv-tools platform sync --prefix Insper-RISC-V --check --source <config.yaml da plataforma> --output tools/riscv_build/config.platform-<plataforma>.yaml` | O config gerado é o que a plataforma produz |
+| `riscv-tools platform sync --prefix Platform --check --source <config.yaml da plataforma> --output tools/riscv_build/config.platform-<plataforma>.yaml` | O config gerado é o que a plataforma produz |
 | `make check-headers` | Cada macro de endereço (`RV_DATA_BASE`, `RV_DATA_END`, `RV32_STDOUT_BASE`, `RV32_TOHOST`, `RV32_FROMHOST`, `RV32_UART_BASE`, `RV32_FLASH_CTRL_BASE`, `RV32_CLINT_BASE`, `RV32_PLIC_BASE` e as bancas da memória de instruções) vale o que o `platform.yaml` da plataforma define |
 
 A conferência dos cabeçalhos lê o mapa com o mesmo leitor do `riscv-tools check-memory-map` e usa `tools/headers/headers.json` para ligar cada pasta `include-*` ao `platform.yaml` dela. Ela roda também nos testes do host (`tests/host/test_platform_headers.py`). Com `make check-headers ARGS=--write` os valores divergentes são reescritos no cabeçalho.

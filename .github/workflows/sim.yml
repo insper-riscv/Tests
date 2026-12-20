@@ -22,7 +22,7 @@ permissions:
 jobs:
   # Reuses the pass of each simulation: a gate per job (and per leg of a matrix) whose key is the hash of the git
   # index entries of its inputs (the whole tree but the documentation and the other workflows; a submodule is its
-  # commit, so the RTL of Insper-RISC-V is part of it) plus the digest of the image ci-elf. A gate with a pass of the
+  # commit, so the RTL of Platform is part of it) plus the digest of the image ci-elf. A gate with a pass of the
   # same key (artifact ci-pass-<gate>-<key>, uploaded by a job that passed) is skipped, whatever the commit, branch
   # or event, and a leg with a pass leaves its matrix, so nothing is queued on the self-hosted runners for it. Any
   # doubt runs the job, and a manual run never reuses. Not reused: `FPGA: Real-Test` (workflow real tests), which
@@ -36,16 +36,44 @@ jobs:
       contents: read
       actions: read
     env:
-      # A matriz: arquitetura de memoria x base. As variacoes Z rodam DENTRO do job.
+      # A matriz: arquitetura de memoria x base x variacao Z, uma perna por combinacao para cada uma caber no
+      # limite de tempo do job.
       #   a = ROM e RAM internas, sem caches (topo internal-mem)
       #   d = ROM e RAM externas atras das caches de instrucoes e de dados (topo de0-cv)
       # Com a cache de instrucoes o boot ROM executa fence.i para descartar as linhas do programa
       # anterior: sem Zifencei o nucleo nunca chega ao programa, entao so as variacoes com Zifencei.
       MATRIX: >-
-        [{"gate":"sim-a-i","arch":"a","base":"i","variations":"none clsm fencei clsm_fencei"},
-        {"gate":"sim-a-e","arch":"a","base":"e","variations":"none clsm fencei clsm_fencei"},
-        {"gate":"sim-d-i","arch":"d","base":"i","variations":"fencei clsm_fencei"},
-        {"gate":"sim-d-e","arch":"d","base":"e","variations":"fencei clsm_fencei"}]
+        [{"gate":"sim-a-i-none","arch":"a","base":"i","variation":"none"},
+        {"gate":"sim-a-i-clsm","arch":"a","base":"i","variation":"clsm"},
+        {"gate":"sim-a-i-fencei","arch":"a","base":"i","variation":"fencei"},
+        {"gate":"sim-a-i-clsm_fencei","arch":"a","base":"i","variation":"clsm_fencei"},
+        {"gate":"sim-a-e-none","arch":"a","base":"e","variation":"none"},
+        {"gate":"sim-a-e-clsm","arch":"a","base":"e","variation":"clsm"},
+        {"gate":"sim-a-e-fencei","arch":"a","base":"e","variation":"fencei"},
+        {"gate":"sim-a-e-clsm_fencei","arch":"a","base":"e","variation":"clsm_fencei"},
+        {"gate":"sim-d-i-fencei","arch":"d","base":"i","variation":"fencei"},
+        {"gate":"sim-d-i-clsm_fencei","arch":"d","base":"i","variation":"clsm_fencei"},
+        {"gate":"sim-d-e-fencei","arch":"d","base":"e","variation":"fencei"},
+        {"gate":"sim-d-e-clsm_fencei","arch":"d","base":"e","variation":"clsm_fencei"}]
+      # A regressao completa, uma perna por etapa do plano (tools/regression/plan.json).
+      REGRESSION: >-
+        [{"gate":"regression-internal-mem","stage":"internal-mem"},
+        {"gate":"regression-de0-cv","stage":"de0-cv-regression"},
+        {"gate":"regression-sdram","stage":"de0-cv-sdram"},
+        {"gate":"regression-update","stage":"de0-cv-update"},
+        {"gate":"regression-update-slow","stage":"de0-cv-update-slow"}]
+      # Os programas base (tools/programs): simulacao com e sem instrucoes comprimidas.
+      PROGRAMS: >-
+        [{"gate":"programs-rv32im","variant":"rv32im"},
+        {"gate":"programs-rv32imc","variant":"rv32imc"},
+        {"gate":"programs-rv32imb","variant":"rv32imb"},
+        {"gate":"programs-rv32im-zce","variant":"rv32im_zce"}]
+      # Os mesmos programas reconstruidos pelo trace: cada protocolo sem e com compressao.
+      TRACE: >-
+        [{"gate":"trace-etrace-rv32im","protocol":"ETRACE","variant":"rv32im"},
+        {"gate":"trace-etrace-rv32imc","protocol":"ETRACE","variant":"rv32imc"},
+        {"gate":"trace-ntrace-rv32im","protocol":"NTRACE","variant":"rv32im"},
+        {"gate":"trace-ntrace-rv32imc","protocol":"NTRACE","variant":"rv32imc"}]
       UPDATE: >-
         [{"gate":"update-fast","config":"config.sdram-flash-update.yaml"},
         {"gate":"update-slow","config":"config.sdram-flash-update-slow.yaml"}]
@@ -60,6 +88,12 @@ jobs:
       matrix_count: ${{ steps.filter.outputs.matrix_count }}
       update: ${{ steps.filter.outputs.update }}
       update_count: ${{ steps.filter.outputs.update_count }}
+      regression: ${{ steps.filter.outputs.regression }}
+      regression_count: ${{ steps.filter.outputs.regression_count }}
+      programs: ${{ steps.filter.outputs.programs }}
+      programs_count: ${{ steps.filter.outputs.programs_count }}
+      trace: ${{ steps.filter.outputs.trace }}
+      trace_count: ${{ steps.filter.outputs.trace_count }}
 
     steps:
       - uses: actions/checkout@v7
@@ -69,8 +103,10 @@ jobs:
         run: |
           {
             echo 'gates<<GATES_EOF'
-            for gate in host stepper sdram-flash flash-slow unit-vhdl regression freertos \
-              $(jq -r '.[].gate' <<<"$MATRIX") $(jq -r '.[].gate' <<<"$UPDATE"); do
+            for gate in host stepper sdram-flash flash-slow unit-vhdl freertos debug \
+              $(jq -r '.[].gate' <<<"$MATRIX") $(jq -r '.[].gate' <<<"$UPDATE") \
+              $(jq -r '.[].gate' <<<"$REGRESSION") $(jq -r '.[].gate' <<<"$PROGRAMS") \
+              $(jq -r '.[].gate' <<<"$TRACE"); do
               echo "$gate|ci-elf|$INPUTS"
             done
             echo 'GATES_EOF'
@@ -93,11 +129,20 @@ jobs:
           }
           matrix=$(keep "$MATRIX")
           update=$(keep "$UPDATE")
+          regression=$(keep "$REGRESSION")
+          programs=$(keep "$PROGRAMS")
+          trace=$(keep "$TRACE")
           {
             echo "matrix=$matrix"
             echo "matrix_count=$(jq length <<<"$matrix")"
             echo "update=$update"
             echo "update_count=$(jq length <<<"$update")"
+            echo "regression=$regression"
+            echo "regression_count=$(jq length <<<"$regression")"
+            echo "programs=$programs"
+            echo "programs_count=$(jq length <<<"$programs")"
+            echo "trace=$trace"
+            echo "trace_count=$(jq length <<<"$trace")"
           } >> "$GITHUB_OUTPUT"
           jq -r 'to_entries[] | "| \(.key) | \(if .value.skip == "true" then "reused" else "runs" end) |"' <<<"$GATES" \
             | { echo "| gate | state |"; echo "| :--- | :--- |"; cat; } >> "$GITHUB_STEP_SUMMARY"
@@ -124,22 +169,22 @@ jobs:
 
       - name: The platform configs are the ones the platforms generate
         # riscv-tools platform sync writes each config.platform-*.yaml from the config.yaml of the
-        # platform, with the Insper-RISC-V/ prefix; nobody edits them by hand.
+        # platform, with the Platform/ prefix; nobody edits them by hand.
         run: |
-          platform_sync() { riscv-tools platform sync --prefix Insper-RISC-V --check --source "$1" --output "$2"; }
-          platform_sync Insper-RISC-V/src/simulation/internal-mem/config.yaml tools/riscv_build/config.platform-internal-mem.yaml
-          platform_sync Insper-RISC-V/src/simulation/internal-mem/config.fpga-sim.yaml tools/riscv_build/config.platform-internal-mem-fpga-sim.yaml
-          platform_sync Insper-RISC-V/src/cyclone-v/de0-cv/config.yaml tools/riscv_build/config.platform-de0-cv.yaml
-          platform_sync Insper-RISC-V/src/cyclone-v/de0-cv-emulated/config.yaml tools/riscv_build/config.platform-de0-cv-emulated.yaml
+          platform_sync() { riscv-tools platform sync --prefix Platform --check --source "$1" --output "$2"; }
+          platform_sync Platform/src/test/internal-mem/config.yaml tools/riscv_build/config.platform-internal-mem.yaml
+          platform_sync Platform/src/test/internal-mem/config.fpga-sim.yaml tools/riscv_build/config.platform-internal-mem-fpga-sim.yaml
+          platform_sync Platform/src/test/board/de0-cv/config.yaml tools/riscv_build/config.platform-de0-cv.yaml
+          platform_sync Platform/src/test/board/de0-cv-emulated/config.yaml tools/riscv_build/config.platform-de0-cv-emulated.yaml
 
       - name: Generate rv32_test.h
         run: riscv-tools --config tools/riscv_build/config.yaml generate-header
 
       - name: Check the memory map against every copy
-        run: riscv-tools --root Insper-RISC-V check-memory-map --platform src/simulation/internal-mem/platform.yaml
+        run: riscv-tools --root Platform check-memory-map --platform src/test/internal-mem/platform.yaml
 
       - name: Check the memory map of the de0-cv platform, with the FLASH behind the caches
-        run: riscv-tools --root Insper-RISC-V check-memory-map --platform src/cyclone-v/de0-cv/platform.yaml
+        run: riscv-tools --root Platform check-memory-map --platform src/test/board/de0-cv/platform.yaml
 
       - name: Record the pass of these inputs
         # Only reached when every step above passed: a later run with the same key skips this gate.
@@ -189,14 +234,14 @@ jobs:
           path: ci-pass.txt
           overwrite: true
 
-  # A matriz: arquitetura de memoria x base. As variacoes Z rodam DENTRO do job, em paralelo (xargs -P),
-  # cada uma numa copia do checkout (variations/<arq>-<base>-<z>), e o resumo lista cada uma.
+  # A matriz: arquitetura de memoria x base x variacao Z (as pernas estao no job `CI: Reuse`); o programa que
+  # nao se aplica a combinacao fica de fora (tools/sim/variations.py).
   #   a = ROM e RAM internas, sem caches (topo internal-mem)
   #   d = ROM e RAM externas atras das caches de instrucoes e de dados (topo de0-cv)
   # b (ROM interna, RAM externa atras da cache de dados) e c (RAM interna, ROM externa atras da cache de
   # instrucoes) ainda nao tem topo de simulacao que rode os programas deste repositorio: veja o README.
   sim-matrix:
-    name: "VHDL: Simulation (${{ matrix.arch }}-${{ matrix.base }})"
+    name: "VHDL: Simulation (${{ matrix.arch }}-${{ matrix.base }}-${{ matrix.variation }})"
     needs: reuse
     if: ${{ needs.reuse.outputs.matrix_count != '0' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
@@ -205,120 +250,22 @@ jobs:
       image: ghcr.io/insper-riscv/ci-elf:latest
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 6
       matrix:
-        # The legs are defined, with their gates, in the job `CI: Reuse`; the ones with a pass are left out.
         include: ${{ fromJSON(needs.reuse.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
 
-      - name: Write the runner of one combination
-        run: |
-          cat > "$RUNNER_TEMP/variation.sh" <<'RUNNER'
-          #!/bin/bash
-          # variation.sh ARCH BASE Z: one combination in its own copy of the checkout, so builds and
-          # simulations of the variations never share a file. Exit 0 = every program passed.
-          set -u -o pipefail
-          arch=$1; base=$2; z=$3
-          src=$GITHUB_WORKSPACE; work=$src/variations/$arch-$base-$z
-          mkdir -p "$work"
-          tar -C "$src" --exclude=./.git --exclude=./variations --exclude=./logs -cf - . | tar -C "$work" -xf -
-          cd "$work"
-          case $arch in
-            a) memory="instr=int,data=int,icache=off,dcache=off"
-               platform=Insper-RISC-V/src/simulation/internal-mem/config.yaml
-               include=tools/riscv_build/include; skip="";;
-            d) memory="instr=ext,data=ext,icache=on,dcache=on"
-               platform=Insper-RISC-V/src/cyclone-v/de0-cv/config.yaml
-               include=tools/riscv_build/include-sdram
-               # the UART programs need the physical pins of the board top
-               skip="uart-echo uart-tx uart-errors uart-stdio";;
-          esac
-          case $z in
-            none)         ext="_zicntr_zihpm";;
-            clsm)         ext="_zicclsm_zicntr_zihpm";;
-            fencei)       ext="_zicntr_zihpm_zifencei";;
-            clsm_fencei)  ext="_zicclsm_zicntr_zihpm_zifencei";;
-          esac
-          profile="rv32${base}m${ext}"
-          echo "== $arch $base $z: --profile $profile --memory $memory"
-          riscv-tools --profile "$profile" --memory "$memory" platform sync --prefix Insper-RISC-V \
-            --source "$platform" --output tools/riscv_build/config.generated.yaml || exit 2
-          # The headers of the boot memory (boot_config.h: RV32_IS_E, RV32_HAS_<extension>) and the map are
-          # generated for this profile and memory, in this variation's own copy: the committed ones are for the
-          # full profile, and the RV32E base does not assemble the boot_core.S that clears x16..x31.
-          platform_yaml=${platform#Insper-RISC-V/}; platform_yaml=${platform_yaml%config.yaml}platform.yaml
-          riscv-tools --profile "$profile" --memory "$memory" --root Insper-RISC-V generate-memory-map \
-            --platform "$platform_yaml" || exit 2
-          cat > tools/riscv_build/config.variation.yaml <<EOC
-          extends: config.generated.yaml
-          paths:
-            include_dir: $include
-            build_dir: build
-            c_dir: c
-            asm_dir: asm
-          EOC
-          cfg=tools/riscv_build/config.variation.yaml
-          excl="$skip"
-          # Without Zicclsm a misaligned access traps instead of running: these two programs measure it.
-          case $z in none|fencei) excl="$excl misaligned-crossing wb-hold-crossing";; esac
-          # With Zicclsm a misaligned access runs instead of trapping, so the program that expects the trap does not apply.
-          case $z in clsm|clsm_fencei) excl="$excl trap-misaligned-ldst";; esac
-          # The profile has none of Zicond and Zimop (they are not part of the profile names): the programs that
-          # need them do not apply.
-          for src in c/*/src.* asm/*/src.*; do
-            if grep -qE '^[[:space:]]*//[[:space:]]*RV32_EXT:.*(Zicond|Zimop)' "$src"; then
-              name=${src#*/}; excl="$excl ${name%%/*}"
-            fi
-          done
-          # RV32E has 16 registers: an asm program that names x16..x31 (or a6, a7, s2..s11, t3..t6)
-          # does not assemble, so it does not apply to the E base.
-          if [ "$base" = e ]; then
-            for dir in asm/*/; do
-              name=${dir#asm/}; name=${name%/}
-              if sed -e 's://.*$::' -e 's:[;#].*$::' "$dir/src.S" \
-                | grep -E '\b(x(1[6-9]|2[0-9]|3[01])|a[67]|s([2-9]|1[01])|t[3-6])\b' >/dev/null; then
-                excl="$excl $name"
-              fi
-            done
-          fi
-          only=$(ls c asm | grep -v -e ':' -e '^$' | sort -u | while read -r n; do
-            case " $excl " in *" $n "*) ;; *) echo "$n";; esac
-          done | paste -sd,)
-          riscv-tools --config $cfg generate-header || exit 2
-          riscv-tools --config $cfg compile --emit hex --only "$only" || exit 2
-          riscv-tools --config $cfg sim --only "$only"
-          RUNNER
-          chmod +x "$RUNNER_TEMP/variation.sh"
-
-      - name: Run the Z variations in parallel
+      - name: Run the programs of the combination
         env:
           ARCH: ${{ matrix.arch }}
           BASE: ${{ matrix.base }}
-          VARIATIONS: ${{ matrix.variations }}
+          VARIATION: ${{ matrix.variation }}
         run: |
-          mkdir -p logs
-          # one GHDL process is single threaded and uses a few hundred MB: one variation per vCPU
-          echo $VARIATIONS | tr ' ' '\n' | xargs -P 4 -I{} bash -c \
-            '"$RUNNER_TEMP/variation.sh" "$0" "$1" {} > logs/{}.log 2>&1; echo $? > logs/{}.rc' "$ARCH" "$BASE"
-          status=0
-          {
-            echo "### sim-$ARCH-$BASE"
-            echo
-            echo "| Z variation | result | passed | failed |"
-            echo "| :--- | :--- | ---: | ---: |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          for z in $VARIATIONS; do
-            rc=$(cat "logs/$z.rc")
-            passed=$(grep -cE '^\s+PASS\s' "logs/$z.log" || true)
-            failed=$(grep -cE '^\s+FAIL\s' "logs/$z.log" || true)
-            [ "$rc" = 0 ] && result=passed || { result="FAILED (exit $rc)"; status=1; }
-            echo "| $z | $result | $passed | $failed |" >> "$GITHUB_STEP_SUMMARY"
-            grep -E '^\s+FAIL\s' "logs/$z.log" | sed "s/^/  $z: /" || true
-          done
-          exit $status
+          /opt/riscv-tools/riscv-tools/bin/python -I tools/sim/variations.py "$ARCH" "$BASE" "$VARIATION" \
+            --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Record the pass of these inputs
         # Only reached when every step above passed: a later run with the same key skips this gate.
@@ -336,7 +283,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: logs-${{ matrix.arch }}-${{ matrix.base }}
+          name: logs-${{ matrix.arch }}-${{ matrix.base }}-${{ matrix.variation }}
           path: logs/
           if-no-files-found: ignore
 
@@ -344,7 +291,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: waveforms-${{ matrix.arch }}-${{ matrix.base }}
+          name: waveforms-${{ matrix.arch }}-${{ matrix.base }}-${{ matrix.variation }}
           path: "**/*.ghw"
           if-no-files-found: ignore
 
@@ -561,15 +508,20 @@ jobs:
           if-no-files-found: ignore
 
   # A regressao completa com a verificacao cruzada do Spike repete as simulacoes acima, entao so roda
-  # na main e a pedido (nao atrasa o PR). Um job pulado conta como sucesso no agregador.
+  # na main e a pedido (nao atrasa o PR), uma perna por etapa do plano; o Spike compara na internal-mem. Um job
+  # pulado conta como sucesso no agregador.
   regression:
-    name: "VHDL: Simulation (regression)"
+    name: "VHDL: Simulation (regression, ${{ matrix.stage }})"
     needs: reuse
-    if: ${{ github.event_name != 'pull_request' && fromJSON(needs.reuse.outputs.gates)['regression'].skip != 'true' }}
+    if: ${{ github.event_name != 'pull_request' && needs.reuse.outputs.regression_count != '0' }}
     runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
     timeout-minutes: 120
     container:
       image: ghcr.io/insper-riscv/ci-elf:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.reuse.outputs.regression) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -578,18 +530,20 @@ jobs:
       - name: Unit tests of the regression tool
         run: /opt/riscv-tools/riscv-tools/bin/python -m unittest tests.host.test_regression -v
 
-      - name: Full regression with the Spike cross-check
-        run: make regression
+      - name: One stage of the regression
+        env:
+          STAGE: ${{ matrix.stage }}
+        run: make regression ARGS="--stage $STAGE"
 
       - name: Record the pass of these inputs
         # Only reached when every step above passed: a later run with the same key skips this gate.
         env:
-          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['regression'].key }}
+          KEY: ${{ matrix.key }}
         run: echo "$KEY" > ci-pass.txt
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ fromJSON(needs.reuse.outputs.gates)['regression'].artifact }}
+          name: ${{ matrix.artifact }}
           path: ci-pass.txt
           overwrite: true
 
@@ -597,16 +551,118 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: regression-report
+          name: regression-report-${{ matrix.stage }}
           path: build/regression/
           if-no-files-found: ignore
+
+  # O produto de matrizes em C, C++ e Rust, sem sistema e em threads sobre o FreeRTOS, na simulacao.
+  sim-programs:
+    name: "VHDL: Simulation (programs, ${{ matrix.variant }})"
+    needs: reuse
+    if: ${{ needs.reuse.outputs.programs_count != '0' }}
+    runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
+    timeout-minutes: 120
+    container:
+      image: ghcr.io/insper-riscv/ci-elf:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.reuse.outputs.programs) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Base programs on the modular platform
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: /opt/riscv-tools/riscv-tools/bin/python -I tools/programs/programs.py sim --variant "$VARIANT"
+
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ matrix.key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
+  # Os mesmos programas depurados no Spike com o GDB e o rust-gdb.
+  debug-programs:
+    name: "Programs: Debug (Spike)"
+    needs: reuse
+    if: ${{ fromJSON(needs.reuse.outputs.gates)['debug'].skip != 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    container:
+      image: ghcr.io/insper-riscv/ci-elf:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Debug the base programs
+        run: /opt/riscv-tools/riscv-tools/bin/python -I tools/programs/programs.py debug
+
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ fromJSON(needs.reuse.outputs.gates)['debug'].key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ fromJSON(needs.reuse.outputs.gates)['debug'].artifact }}
+          path: ci-pass.txt
+          overwrite: true
+
+  # Os programas do produto reconstruidos ate a linha pelo trace, em E-Trace e N-Trace.
+  trace-programs:
+    name: "Programs: Trace (${{ matrix.protocol }}, ${{ matrix.variant }})"
+    needs: reuse
+    if: ${{ needs.reuse.outputs.trace_count != '0' }}
+    runs-on: ${{ (vars.RUNNERS_SIM == 'hosted' || github.event.pull_request.head.repo.fork) && 'ubuntu-26.04' || fromJSON('["self-hosted","sim"]') }}
+    timeout-minutes: 120
+    container:
+      image: ghcr.io/insper-riscv/ci-elf:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.reuse.outputs.trace) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Trace the base programs
+        env:
+          PROTOCOL: ${{ matrix.protocol }}
+          VARIANT: ${{ matrix.variant }}
+        run: >-
+          /opt/riscv-tools/riscv-tools/bin/python -I tools/programs/traced.py
+          --protocol "$PROTOCOL" --variant "$VARIANT"
+
+      - name: Record the pass of these inputs
+        # Only reached when every step above passed: a later run with the same key skips this gate.
+        env:
+          KEY: ${{ matrix.key }}
+        run: echo "$KEY" > ci-pass.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ci-pass.txt
+          overwrite: true
 
   # O check que o ruleset ou a protecao de branch exige: o nome do job (VHDL: Simulation (all)) nao muda e so passa
   # quando todos os jobs acima passaram (ou, no caso da regressao, foram pulados).
   test-sim:
     name: "VHDL: Simulation (all)"
     if: ${{ always() && github.event.action != 'closed' }}
-    needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, sim-freertos, unit-vhdl, regression]
+    needs: [reuse, sim-host, sim-matrix, sim-sdram-flash, sim-flash-slow, sim-update, sim-freertos, unit-vhdl, regression, sim-programs, debug-programs, trace-programs]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:

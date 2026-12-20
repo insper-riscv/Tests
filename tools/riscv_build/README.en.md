@@ -15,7 +15,7 @@ Both are driven by [`riscv-tools`](https://github.com/insper-riscv/Tools), which
 `ci-*` and `dev_tools` images of [Infra](https://github.com/insper-riscv/Infra) carry; this
 repository holds no copy of it. This folder only holds what is specific to the tests: the
 `config*.yaml` files, which extend the platform configuration that `riscv-tools platform sync`
-generates from the [Insper-RISC-V](https://github.com/insper-riscv/Insper-RISC-V) submodule
+generates from the [Platform](https://github.com/insper-riscv/Platform) submodule
 (toolchain, memory map, runtime, Quartus project and simulation top), and `uart_hardware_test.py`,
 the host harness of the physical UART. Everything else (compiling, JTAG programming and readback,
 data memory-versus-golden comparison, running the simulation) is `riscv-tools` code, fixed and extended
@@ -241,7 +241,7 @@ Each suite has its own workflow file:
   runs the complete manifest, including the UART programs, against the real
   hardware top and Quartus memory models on the self-hosted runner.
 
-The manual `real` and `sim-fpga` forms test the version of Insper-RISC-V (and of the
+The manual `real` and `sim-fpga` forms test the version of Platform (and of the
 repositories inside it) that this repository pins as a submodule.
 
 Both check out the submodules recursively and set up `uv` the same way local dev does above. The
@@ -259,7 +259,7 @@ of Infra. What is specific to the tests:
 
 - the JTAG device is `@1: 5CE(BA4|FA4) (0x02B050DD)`, and the cable name changes with the USB port, so
   `riscv-tools board select` finds the board by that IDCODE and the USB port of the cable;
-- the Quartus project of the `de0-cv` platform is in `Insper-RISC-V/src/cyclone-v/de0-cv`, with the
+- the Quartus project of the `de0-cv` platform is in `Platform/src/test/board/de0-cv`, with the
   SDRAM debug port over Virtual JTAG, through which `riscv-tools` reads the verdict and the data memory and
   writes the instruction memory;
 - the memory map (BOOT_MEMORY, instruction memory, SDRAM, and the `tohost` and `fromhost` words) is the
