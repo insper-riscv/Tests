@@ -30,9 +30,9 @@ pub fn multiply_rows(a: &Matrix, b: &Matrix, first: usize, rows: &mut [[i32; N]]
         for (col, cell) in out.iter_mut().enumerate() {
             let mut sum = 0_i32;
             for k in 0..N {
-                sum = sum.wrapping_add(a[row][k].wrapping_mul(b[k][col]));
+                sum = sum.wrapping_add(a[row][k].wrapping_mul(b[k][col])); // [traced]
             }
-            *cell = sum;
+            *cell = sum; // [traced]
         }
     }
 }

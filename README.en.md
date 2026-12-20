@@ -29,7 +29,7 @@ Each program checks its own result and reports whether it passed. The [`riscv-to
 | `tools/riscv_build/` | `riscv-tools` configurations, one per platform and program group |
 | `tools/board/` | Runs the programs on the boards |
 | `tools/regression/` | Runs the full regression and compares with the Spike reference simulator |
-| `tools/programs/`, `tools/sim/` | Simulate and debug the base programs and run the matrix of Z extensions |
+| `tools/programs/`, `tools/sim/` | Simulate, debug and trace the base programs and run the matrix of Z extensions |
 | `tools/boot/`, `tools/headers/`, `tools/flash_update/` | Check the boot and the headers and build the update image |
 | `tests/host/`, `tests/python/` | Tests of the tools on the computer and tests in VHDL |
 

@@ -29,7 +29,7 @@ Cada programa confere o próprio resultado e informa se passou. O pacote [`riscv
 | `tools/riscv_build/` | Configurações do `riscv-tools`, uma por plataforma e grupo de programas |
 | `tools/board/` | Roda os programas nas placas |
 | `tools/regression/` | Roda a regressão completa e compara com o simulador de referência Spike |
-| `tools/programs/`, `tools/sim/` | Simulam e depuram os programas base e rodam a matriz de extensões Z |
+| `tools/programs/`, `tools/sim/` | Simulam, depuram e reconstroem pelo trace os programas base e rodam a matriz de extensões Z |
 | `tools/boot/`, `tools/headers/`, `tools/flash_update/` | Conferem o boot e os cabeçalhos e montam a imagem de atualização |
 | `tests/host/`, `tests/python/` | Testes das ferramentas no computador e testes em VHDL |
 

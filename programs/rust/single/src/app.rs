@@ -14,7 +14,7 @@ pub(crate) fn run() -> bool {
     let mut b: Matrix = [[0; N]; N];
     let mut c: Matrix = [[0; N]; N];
     fill(&mut a, &mut b);
-    multiply_rows(&a, &b, 0, &mut c);
+    multiply_rows(&a, &b, 0, &mut c); // [traced]
     let hash = checksum(&c);
     if let Ok(text) = CStr::from_bytes_until_nul(Line::new(hash).as_bytes()) {
         print(text);

@@ -57,6 +57,18 @@ The file programs open `programs/file/host.txt` on the computer, through `picoli
 
 The programs with threads use a Spike opened by the script itself, attached to `riscv-tools debug --target remote-bitbang`, because the Spike of the `spike` target starts without the timer. They start at `0x2000`, after the boot ROM of that Spike.
 
+## 4. Trace
+
+```bash
+/opt/riscv-tools/riscv-tools/bin/python -I tools/programs/traced.py
+```
+
+The seven product programs run on the modular platform with the trace encoder, without and with compression (`rv32im` and `rv32imc`), in E-Trace and in N-Trace. The hardware has `Zca` in both variants, and what changes is the code of the program. The program itself turns the trace on before `main`, through `programs/runtime/trace.c`, and the testbench records what comes out of the ATB bridge.
+
+`riscv-tools trace decode` rebuilds the path down to the source line. Each program passes when the path reaches the lines marked with `// [traced]` in its source and in the product, when it is a run of what the hart retired and when it is the same one an independent decoder reads, `nexrv` for N-Trace and, for E-Trace without threads, `etrace-decode`. The `--protocol`, `--variant` and `--only` options choose a subset.
+
+E-Trace with threads has no second decoder. `etrace-decode` stops with `UnprocessedBranches` on an interrupt right after a branch, which the FreeRTOS timer causes.
+
 ---
 
 Copyright 2026 Insper. Licensed under the [Apache License, Version 2.0](../../../LICENSE).

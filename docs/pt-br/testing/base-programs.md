@@ -57,6 +57,18 @@ Os programas de arquivo abrem `programs/file/host.txt` no computador, pela `pico
 
 Os programas com threads usam um Spike aberto pelo próprio roteiro, ligado ao `riscv-tools debug --target remote-bitbang`, porque o Spike do alvo `spike` sobe sem o temporizador. Eles começam em `0x2000`, depois da ROM de partida desse Spike.
 
+## 4. Trace
+
+```bash
+/opt/riscv-tools/riscv-tools/bin/python -I tools/programs/traced.py
+```
+
+Os sete programas do produto rodam na plataforma modular com o codificador de trace, sem e com compressão (`rv32im` e `rv32imc`), em E-Trace e em N-Trace. O hardware tem a `Zca` nas duas variantes, e o que muda é o código do programa. O próprio programa liga o trace antes do `main`, por `programs/runtime/trace.c`, e o testbench grava o que sai da ponte ATB.
+
+O `riscv-tools trace decode` reconstrói o caminho até a linha do código. Cada programa passa quando o caminho alcança as linhas marcadas com `// [traced]` no fonte dele e no produto, quando é um trecho do que o hart retirou e quando é o mesmo que um decodificador independente lê, o `nexrv` na N-Trace e, na E-Trace sem threads, o `etrace-decode`. As opções `--protocol`, `--variant` e `--only` escolhem um subconjunto.
+
+Na E-Trace com threads não há segundo decodificador. O `etrace-decode` para com `UnprocessedBranches` numa interrupção logo depois de um desvio, o que o temporizador do FreeRTOS provoca.
+
 ---
 
 Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](../../../LICENSE).

@@ -11,6 +11,6 @@ int main() {
     matmul_fill();
     multiply_rows(0, MATMUL_N);
     const uint32_t checksum = matmul_checksum();
-    std::printf("matmul 0x%08" PRIx32 "\n", checksum);
+    std::printf("matmul 0x%08" PRIx32 "\n", checksum);  // [traced]
     return checksum == MATMUL_EXPECTED ? 0 : 1;
 }

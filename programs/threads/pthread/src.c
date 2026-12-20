@@ -88,7 +88,7 @@ int main(void) {
         }
     }
     uint32_t checksum = matmul_checksum();
-    printf("matmul 0x%08" PRIx32 "\n", checksum);
+    printf("matmul 0x%08" PRIx32 "\n", checksum);  // [traced]
     return (own_values == kThreads && contended && fills == 1 &&
             rows_done == MATMUL_N && checksum == MATMUL_EXPECTED)
                ? 0

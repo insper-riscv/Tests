@@ -38,6 +38,8 @@ exclude = ["Platform", "build*", "**/__pycache__", "tests/python/unittests"]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
 reportMissingModuleSource = "none"
+# o trace importa o testbench do submódulo Platform
+extraPaths = ["Platform"]
 reportMissingTypeStubs = "none"
 
 [tool.pyrefly]
@@ -46,7 +48,7 @@ project-includes = ["tools", "tests"]
 project-excludes = ["Platform", "build*", "tests/python/unittests"]
 python-version = "3.14"
 # tools/board/board_update.py importa o board_run do mesmo diretório, como roteiro
-search-path = ["tools/board"]
+search-path = ["tools/board", "Platform"]
 
 [tool.complexipy]
 paths = ["tools", "tests"]
@@ -76,6 +78,6 @@ extend_exclude = ["Platform", "build.*"]
 
 [tool.deptry.per_rule_ignores]
 # o riscv-tools vem da imagem de CI (não é dependência deste projeto) e board_run é o módulo vizinho do roteiro
-DEP001 = ["riscv_tools", "board_run"]
+DEP001 = ["riscv_tools", "board_run", "testbench"]
 # o cocotb é usado só pelos testes em tests/python, que o deptry não varre
 DEP002 = ["cocotb"]

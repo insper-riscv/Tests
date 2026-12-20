@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
@@ -402,7 +402,7 @@ def sim_config(group: list[Program], folder: str, library: Path | None) -> dict[
     }
 
 
-def prepare_copy(variant: str) -> Path:
+def prepare_copy(variant: str, tag: str = "", profile: str = "", change: Callable[[Path], None] | None = None) -> Path:
     """Copia o repositório e gera o mapa e o config da plataforma modular para a variante.
 
     O ``generate-memory-map`` reescreve arquivos da plataforma, e a cópia deixa o submódulo como está.
@@ -411,13 +411,19 @@ def prepare_copy(variant: str) -> Path:
     ----------
     variant : str
         Chave de :data:`VARIANTS`.
+    tag : str, optional
+        Nome da cópia; sem ele, a variante.
+    profile : str, optional
+        Perfil do hardware; sem ele, o da variante.
+    change : callable, optional
+        Altera a cópia antes de o mapa ser gerado.
 
     Returns
     -------
     Path
         A cópia.
     """
-    work = TESTS_ROOT / BUILD / f"work-{variant}"
+    work = TESTS_ROOT / BUILD / f"work-{tag or variant}"
     shutil.rmtree(work, ignore_errors=True)
     shutil.copytree(
         TESTS_ROOT,
@@ -429,8 +435,10 @@ def prepare_copy(variant: str) -> Path:
     platform: dict[str, Any] = yaml.safe_load(platform_file.read_text(encoding="utf-8"))
     platform["generate"]["specs"]["cxx"] = True
     platform_file.write_text(yaml.safe_dump(platform, sort_keys=False), encoding="utf-8")
+    if change is not None:
+        change(work)
     memory = "instr=int,data=int,icache=off,dcache=off"
-    selection = ["riscv-tools", "--profile", VARIANTS[variant].profile, "--memory", memory]
+    selection = ["riscv-tools", "--profile", profile or VARIANTS[variant].profile, "--memory", memory]
     run([*selection, "--root", "Platform", "generate-memory-map", "--platform", f"{MODULAR}/platform.yaml"], work)
     sync = ["platform", "sync", "--prefix", "Platform", "--source", f"Platform/{MODULAR}/config.yaml"]
     run([*selection, *sync, "--output", "tools/riscv_build/config.generated.yaml"], work)

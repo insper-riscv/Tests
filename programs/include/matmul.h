@@ -31,9 +31,9 @@ static inline void multiply_rows(int first, int last) {
         for (int col = 0; col < MATMUL_N; col++) {
             int32_t sum = 0;
             for (int k = 0; k < MATMUL_N; k++) {
-                sum += matmul_a[row][k] * matmul_b[k][col];
+                sum += matmul_a[row][k] * matmul_b[k][col];  // [traced]
             }
-            matmul_c[row][col] = sum;
+            matmul_c[row][col] = sum;  // [traced]
         }
     }
 }

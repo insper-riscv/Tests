@@ -90,7 +90,7 @@ int main() {
         thread.join();
     }
     const uint32_t checksum = matmul_checksum();
-    std::printf("matmul 0x%08" PRIx32 "\n", checksum);
+    std::printf("matmul 0x%08" PRIx32 "\n", checksum);  // [traced]
     return contended && fills == 1 && checksum == MATMUL_EXPECTED ? 0 : 1;
 }
 

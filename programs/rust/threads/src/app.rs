@@ -19,7 +19,7 @@ fn work(first: usize) -> [[i32; N]; ROWS] {
     let mut b: Matrix = [[0; N]; N];
     fill(&mut a, &mut b);
     let mut rows = [[0; N]; ROWS];
-    multiply_rows(&a, &b, first, &mut rows);
+    multiply_rows(&a, &b, first, &mut rows); // [traced]
     *ROWS_DONE.lock() += ROWS;
     FINISHED.notify_all();
     rows
